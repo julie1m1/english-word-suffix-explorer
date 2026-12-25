@@ -216,7 +216,47 @@
         syllable: null, // { nSyl, anchors, focus, vce, diph }
         search: null,
         cluster: null, // 语义分类簇号（int）或 null
+        wordType: "word", // word | phrase | all（3+ 词短语已在加载时全局剔除）
+        lenMin: null, // 最小字母数（去空格），null = 不限；滑块下限 2
+        lenMax: null, // 最大字母数，null/20 = 不限（20 表示 20+）
       };
+
+      // ── 词型 / 长度筛选的本地持久化（A-Z 栏） ──
+      const AZ_FILTER_KEY = "vocablab-az-filter";
+      (function loadAZFilterPrefs() {
+        try {
+          const p = JSON.parse(localStorage.getItem(AZ_FILTER_KEY) || "{}");
+          if (p.wordType === "word" || p.wordType === "phrase" || p.wordType === "all")
+            currentFilter.wordType = p.wordType;
+          if (Number.isInteger(p.lenMin))
+            currentFilter.lenMin = Math.max(2, Math.min(20, p.lenMin));
+          if (Number.isInteger(p.lenMax))
+            currentFilter.lenMax = Math.max(
+              currentFilter.lenMin == null ? 2 : currentFilter.lenMin,
+              Math.min(20, p.lenMax),
+            );
+        } catch (_e) { /* 忽略损坏的本地数据 */ }
+      })();
+      function saveAZFilterPrefs() {
+        try {
+          localStorage.setItem(
+            AZ_FILTER_KEY,
+            JSON.stringify({
+              wordType: currentFilter.wordType,
+              lenMin: currentFilter.lenMin,
+              lenMax: currentFilter.lenMax,
+            }),
+          );
+        } catch (_e) { /* 隐私模式下 localStorage 不可写 */ }
+      }
+
+      // wordPartCount: 含空格即词组；wordLetterLen: 去空格后的字母数（词长筛选口径）
+      function wordPartCount(w) {
+        return String(w || "").trim().split(/\s+/).filter(Boolean).length;
+      }
+      function wordLetterLen(w) {
+        return String(w || "").replace(/\s+/g, "").length;
+      }
       let clusterData = null; // { wordMap: {word:{cluster,name}}, clusters: [{id,name,count}] }
       let categoryOpen = false; // 分类标签栏是否展开
       // 侧边栏词缀排序：null=CSV 原序 | "desc"=各分类内多→少 | "asc"=各分类内少→多
@@ -225,8 +265,11 @@
         return v === "desc" || v === "asc" ? v : null;
       })();
       let allBookUrls = []; // 全部词库 CSV 路径（用于 All Books 合并加载）
-      let lastScrollTop = 0,
-        showAllDef = false;
+      let lastScrollTop = 0;
+      let displayMode = (() => {
+        const v = localStorage.getItem("vocab-display-mode");
+        return v === "zh" || v === "both" ? v : "en";
+      })();
       let azSortOrder = null; // null = 不排序, 'asc' = A→Z, 'desc' = Z→A
       let currentPage = 0;
       const PAGE_SIZE = 40;
@@ -1656,7 +1699,9 @@ window.addEventListener("load", () => {
                 word: r[0].trim(),
                 def: (r[1] || "").trim(),
                 pos: (r[1] || "").match(/[a-z]+\./g) || [],
-              }));
+              }))
+              // 3 词及以上的长短语全局剔除，只保留单词与双词短语
+              .filter((v) => wordPartCount(v.word) <= 2);
             // 语义分类数据：把簇号 + 簇名挂到每个词上
             if (clusterData && clusterData.wordMap) {
               const wm = clusterData.wordMap;
@@ -1706,7 +1751,8 @@ window.addEventListener("load", () => {
                 });
               });
             });
-            vocab = merged;
+            // 3 词及以上的长短语全局剔除，只保留单词与双词短语
+            vocab = merged.filter((v) => wordPartCount(v.word) <= 2);
             // 语义分类数据：把簇号 + 簇名挂到每个词上
             if (clusterData && clusterData.wordMap) {
               const wm = clusterData.wordMap;
@@ -1855,11 +1901,201 @@ window.addEventListener("load", () => {
       }
 
       /* ═══════════════════════════════════════
+   WORD-TYPE + LENGTH FILTERS (A-Z 栏左侧)
+═══════════════════════════════════════ */
+      let azLenPanelEl = null;
+      let azLenBtnEl = null;
+      const LEN_PRESETS = [null, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+      const LEN_FUNNEL_ICON =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="az-len-funnel"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"/></svg>';
+
+      function lenButtonHTML() {
+        return LEN_FUNNEL_ICON + "<span>" + lenButtonLabel() + "</span>";
+      }
+
+      function lenButtonLabel() {
+        const lo = currentFilter.lenMin;
+        const hi = currentFilter.lenMax;
+        if (lo == null && hi == null) return "Length";
+        if (lo != null && (hi == null || hi >= 20)) return "≥" + lo;
+        if (lo == null && hi != null) return "≤" + hi;
+        return lo + "–" + (hi >= 20 ? "20+" : hi);
+      }
+
+      function ensureLenPanel() {
+        if (azLenPanelEl) return azLenPanelEl;
+        const p = document.createElement("div");
+        p.className = "az-len-panel";
+        p.id = "azLenPanel";
+        const presets = LEN_PRESETS.map((v) =>
+          `<button type="button" class="az-len-preset" data-val="${v == null ? "any" : v}">${v == null ? "Any" : "≥" + v}</button>`,
+        ).join("");
+        p.innerHTML =
+          '<div class="az-len-title">Word length <span>· letters, spaces ignored</span></div>' +
+          '<div class="az-len-presets">' + presets + '</div>' +
+          '<div class="az-len-sliders">' +
+            '<label><span>Min <b id="azLenMinVal">2</b></span><input type="range" id="azLenMin" min="2" max="20" step="1" value="2"></label>' +
+            '<label><span>Max <b id="azLenMaxVal">20+</b></span><input type="range" id="azLenMax" min="2" max="20" step="1" value="20"></label>' +
+          '</div>' +
+          '<div class="az-len-actions"><button type="button" id="azLenReset">Reset</button><button type="button" id="azLenDone">Done</button></div>';
+        document.body.appendChild(p);
+        azLenPanelEl = p;
+
+        p.querySelectorAll(".az-len-preset").forEach((b) => {
+          b.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const v = b.dataset.val === "any" ? null : Number(b.dataset.val);
+            currentFilter.lenMin = v;
+            currentFilter.lenMax = null;
+            saveAZFilterPrefs();
+            syncLenPanel();
+            applyFilters();
+          });
+        });
+        const lo = p.querySelector("#azLenMin");
+        const hi = p.querySelector("#azLenMax");
+        lo.addEventListener("input", () => {
+          const v = Number(lo.value);
+          currentFilter.lenMin = v <= 2 ? null : v;
+          if (currentFilter.lenMax != null && currentFilter.lenMax < v)
+            currentFilter.lenMax = v >= 20 ? null : v;
+          saveAZFilterPrefs();
+          syncLenPanel();
+          applyFilters();
+        });
+        hi.addEventListener("input", () => {
+          const v = Number(hi.value);
+          currentFilter.lenMax = v >= 20 ? null : v;
+          if (currentFilter.lenMin != null && currentFilter.lenMin > v)
+            currentFilter.lenMin = v;
+          saveAZFilterPrefs();
+          syncLenPanel();
+          applyFilters();
+        });
+        p.querySelector("#azLenReset").addEventListener("click", (e) => {
+          e.stopPropagation();
+          currentFilter.lenMin = null;
+          currentFilter.lenMax = null;
+          saveAZFilterPrefs();
+          syncLenPanel();
+          applyFilters();
+        });
+        p.querySelector("#azLenDone").addEventListener("click", (e) => {
+          e.stopPropagation();
+          closeLenPanel();
+        });
+        return p;
+      }
+
+      function syncLenPanel() {
+        if (!azLenPanelEl) return;
+        if (azLenBtnEl) {
+          azLenBtnEl.innerHTML = lenButtonHTML();
+          azLenBtnEl.classList.toggle(
+            "active",
+            currentFilter.lenMin != null || currentFilter.lenMax != null,
+          );
+        }
+        azLenPanelEl.querySelectorAll(".az-len-preset").forEach((b) => {
+          const v = b.dataset.val === "any" ? null : Number(b.dataset.val);
+          b.classList.toggle(
+            "active",
+            v === currentFilter.lenMin &&
+              (currentFilter.lenMax == null || currentFilter.lenMax >= 20),
+          );
+        });
+        const lo = azLenPanelEl.querySelector("#azLenMin");
+        const hi = azLenPanelEl.querySelector("#azLenMax");
+        if (lo && hi) {
+          lo.value = currentFilter.lenMin == null ? 2 : currentFilter.lenMin;
+          hi.value = currentFilter.lenMax == null ? 20 : currentFilter.lenMax;
+          azLenPanelEl.querySelector("#azLenMinVal").textContent = lo.value;
+          azLenPanelEl.querySelector("#azLenMaxVal").textContent =
+            Number(hi.value) >= 20 ? "20+" : hi.value;
+        }
+      }
+
+      function positionLenPanel(btn) {
+        if (!azLenPanelEl) return;
+        const r = btn.getBoundingClientRect();
+        const w = azLenPanelEl.offsetWidth;
+        azLenPanelEl.style.left =
+          Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+        azLenPanelEl.style.top = r.bottom + 6 + "px";
+      }
+
+      function openLenPanel(btn) {
+        const p = ensureLenPanel();
+        azLenBtnEl = btn;
+        syncLenPanel();
+        p.classList.add("open");
+        positionLenPanel(btn);
+      }
+      function closeLenPanel() {
+        if (azLenPanelEl) azLenPanelEl.classList.remove("open");
+      }
+      document.addEventListener("click", (e) => {
+        if (!azLenPanelEl || !azLenPanelEl.classList.contains("open")) return;
+        if (azLenPanelEl.contains(e.target)) return;
+        if (azLenBtnEl && azLenBtnEl.contains(e.target)) return;
+        closeLenPanel();
+      });
+      window.addEventListener("scroll", closeLenPanel, { passive: true });
+
+      /* ═══════════════════════════════════════
    A-Z BAR
 ═══════════════════════════════════════ */
       function updateAZBar() {
         const bar = document.getElementById("azBar");
         bar.innerHTML = "";
+
+        // 词型分段：Word / Phrase / All（放在字母区之前）
+        const typeSeg = document.createElement("div");
+        typeSeg.className = "az-type-seg";
+        [
+          ["word", "Word", "Single words only"],
+          ["phrase", "Phrase", "Two-word phrases only"],
+          ["all", "All", "Words and two-word phrases"],
+        ].forEach(([val, label, tip]) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className =
+            "az-type-btn" + (currentFilter.wordType === val ? " active" : "");
+          b.textContent = label;
+          b.title = tip;
+          b.addEventListener("click", (e) => {
+            e.stopPropagation();
+            currentFilter.wordType = val;
+            saveAZFilterPrefs();
+            updateAZBar();
+            applyFilters();
+          });
+          typeSeg.appendChild(b);
+        });
+        bar.appendChild(typeSeg);
+
+        // 长度筛选按钮（点开 popover，含快捷档位 + 双端滑块）
+        const lenBtn = document.createElement("button");
+        lenBtn.type = "button";
+        lenBtn.className =
+          "az-len-btn" +
+          (currentFilter.lenMin != null || currentFilter.lenMax != null
+            ? " active"
+            : "");
+        lenBtn.innerHTML = lenButtonHTML();
+        lenBtn.title = "Filter by word length";
+        lenBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (
+            azLenPanelEl &&
+            azLenPanelEl.classList.contains("open") &&
+            azLenBtnEl === lenBtn
+          )
+            closeLenPanel();
+          else openLenPanel(lenBtn);
+        });
+        bar.appendChild(lenBtn);
+
         const letterCounts = {};
         vocab.forEach((v) => {
           const l = v.word[0]?.toUpperCase();
@@ -1911,6 +2147,13 @@ window.addEventListener("load", () => {
           applyFilters();
         };
         bar.appendChild(sortBtn);
+
+        // 面板若开着，按钮刚被重建，重新绑定引用并定位
+        if (azLenPanelEl && azLenPanelEl.classList.contains("open")) {
+          azLenBtnEl = lenBtn;
+          syncLenPanel();
+          positionLenPanel(lenBtn);
+        }
       }
 
       /* ═══════════════════════════════════════
@@ -2216,7 +2459,16 @@ function renderSuffixControls(filterText = "") {
           if (!el.isConnected) return;
           const text = syllabifiedWord(decodeURIComponent(el.dataset.syl));
           if (!text) return;
-          el.textContent = text;
+          // 每个音节一个底色块：色值见 style.css 的 .syl-seg-1..5，5 色循环，相邻不撞色。
+          // 色块边界已表达音节切分，故不再保留中间的 ·
+          el.replaceChildren(
+            ...text.split("·").map((seg, i) => {
+              const s = document.createElement("span");
+              s.className = "syl-seg syl-seg-" + ((i % 5) + 1);
+              s.textContent = seg;
+              return s;
+            }),
+          );
           el.hidden = false;
         };
         if (hyphenMap) apply();
@@ -3575,6 +3827,24 @@ function renderSuffixControls(filterText = "") {
         if (playerState && playerState.active) stopPlayer();
         filteredVocab = vocab;
 
+        // 词型：Word=单个单词 / Phrase=双词短语 / All=两者（3+ 词短语已在加载时剔除）
+        if (currentFilter.wordType === "word") {
+          filteredVocab = filteredVocab.filter((v) => wordPartCount(v.word) === 1);
+        } else if (currentFilter.wordType === "phrase") {
+          filteredVocab = filteredVocab.filter((v) => wordPartCount(v.word) === 2);
+        }
+        // 长度：去掉空格后的字母数，滑块的 20 代表 20+
+        if (currentFilter.lenMin != null || currentFilter.lenMax != null) {
+          const lo = currentFilter.lenMin == null ? 2 : currentFilter.lenMin;
+          const hi =
+            currentFilter.lenMax == null || currentFilter.lenMax >= 20
+              ? Infinity
+              : currentFilter.lenMax;
+          filteredVocab = filteredVocab.filter((v) => {
+            const n = wordLetterLen(v.word);
+            return n >= lo && n <= hi;
+          });
+        }
 
         if (currentFilter.pos !== "All")
           filteredVocab = filteredVocab.filter((v) =>
@@ -3714,7 +3984,7 @@ function renderSuffixControls(filterText = "") {
           loadMoreObserver.observe(wrapper);
         }
 
-        if (showAllDef) grid.classList.add("show-all-def");
+        applyDisplayMode();
         requestAnimationFrame(() => fitDictLinks(grid));
       }
 
@@ -3956,29 +4226,33 @@ function renderSuffixControls(filterText = "") {
       /* ═══════════════════════════════════════
    UI EVENT HANDLERS
 ═══════════════════════════════════════ */
-     document.getElementById("toggleAllBtn").addEventListener("click", function () {
+     function applyDisplayMode() {
   const grid = document.getElementById("grid");
-  const label = this.querySelector('.label');
-  const iconEl = this.querySelector('.icon');
+  const sel = document.getElementById("displayModeSelect");
+  const wrap = document.getElementById("displayModeWrap");
+  if (!grid || !sel || !wrap) return;
+  const titles = {
+    en: "English only",
+    zh: "Chinese only",
+    both: "Both — English + Chinese"
+  };
+  sel.value = displayMode;
+  wrap.classList.toggle("active", displayMode !== "en");
+  wrap.title = sel.title = titles[displayMode];
+  // 拼写模式自行接管卡片可见性，退出后再按 displayMode 恢复
+  if (document.body.classList.contains("spelling-mode")) return;
+  grid.classList.toggle("show-all-def", displayMode === "both" || displayMode === "zh");
+  grid.classList.toggle("show-all-examples", displayMode === "both");
+  grid.classList.toggle("show-zh-only", displayMode === "zh");
+}
 
-  if (isMobile()) {
-    // 行式模式：批量展开/收起所有行的释义（例句/关系词仍只在单行展开时加载）
-    const showing = grid.classList.toggle("show-all-def");
-    this.classList.toggle("active", showing);
-    label.textContent = showing ? "Hide All" : "Show All";
-    this.title = this.ariaLabel = showing ? "Hide All" : "Show All";
-    iconEl.innerHTML = showing ? icon("eye-slash") : icon("eye");
-    if (!showing) collapseRowDetails();
-  } else {
-    showAllDef = !showAllDef;
-    grid.classList.toggle("show-all-def", showAllDef);
-    grid.classList.toggle("show-all-examples", showAllDef);
-    this.classList.toggle("active", showAllDef);
-    label.textContent = showAllDef ? "Hide All" : "Show All";
-    this.title = this.ariaLabel = showAllDef ? "Hide All" : "Show All";
-    iconEl.innerHTML = showAllDef ? icon("eye-slash") : icon("eye");
-  }
+document.getElementById("displayModeSelect").addEventListener("change", (e) => {
+  displayMode = e.target.value;
+  localStorage.setItem("vocab-display-mode", displayMode);
+  if (displayMode === "en" && isMobile()) collapseRowDetails();
+  applyDisplayMode();
 });
+applyDisplayMode();
 
       document
         .getElementById("vocabSelect")
@@ -4380,8 +4654,95 @@ let spellingState = {
   results: [],
   audio: null,
   waitingForEnter: false,
-   showWords: false,      // ✅ 新增：显示/隐藏单词
+  showWords: false,      // ✅ 新增：显示/隐藏单词
+  maskMode: "all",       // 默写模式：all | consonant | vowel
+  soundOn: true,         // 音效开关（仅界面音效，不影响单词发音）
+  letterStates: [],      // 当前词每个字母位的状态
+  fillPositions: [],     // 需要填写的字母位下标
+  fillCursor: 0,         // 当前光标在 fillPositions 中的位置
+  typos: new Set(),      // 当前词填错过的绝对位置
+  typosByWord: {},       // word -> Set(错误位置)，留作错题本标记口子
+  errorTimer: null,
 };
+
+// ── 音效 ──
+const SPELL_SFX = {
+  type: "sounds/keysound.wav",
+  click: "sounds/click.wav",
+  error: "sounds/beep.wav",
+  correct: "sounds/correct.wav",
+};
+const SPELL_SOUND_KEY = "vocablab-spelling-sound";
+function playSpellSfx(kind) {
+  if (!spellingState.soundOn) return;
+  const src = SPELL_SFX[kind];
+  if (!src) return;
+  try {
+    const a = new Audio(src);
+    a.volume = 0.6;
+    a.play().catch(() => {});
+  } catch (_) {}
+}
+
+// y 也算元音（含词首 y）
+function isVowelLetter(ch) {
+  return "aeiouy".includes(String(ch).toLowerCase());
+}
+
+// 构建当前词的字母位状态；maskMode: all 全填 / consonant 只填辅音(显示元音) / vowel 只填元音(显示辅音)
+function buildLetterStates(word, maskMode) {
+  return Array.from(word.toLowerCase(), (ch) => {
+    if (!/[a-z]/.test(ch)) return { ch, role: "literal", status: "shown", typed: null };
+    const vowel = isVowelLetter(ch);
+    let fill = true;
+    if (maskMode === "consonant" && vowel) fill = false;
+    if (maskMode === "vowel" && !vowel) fill = false;
+    return { ch, role: fill ? "fill" : "given", status: "empty", typed: null };
+  });
+}
+
+// 渲染 N 个格子（given/literal 直接显示字母，fill 为可填横杠）
+function renderSpellingSlots(card) {
+  const wrap = card.querySelector(".spelling-input-wrap");
+  if (!wrap) return;
+  const states = spellingState.letterStates;
+  const cursorAbs = spellingState.fillPositions[spellingState.fillCursor];
+
+  let slotsHTML = '<div class="spell-slots">';
+  states.forEach((s, i) => {
+    if (s.role === "fill") {
+      let cls = "spell-slot";
+      let content = "";
+      if (s.status === "correct") { cls += " correct"; content = s.ch; }
+      else if (s.status === "error") { cls += " error"; content = s.typed || s.ch; }
+      else { cls += " empty"; content = ""; }
+      if (i === cursorAbs && s.status !== "correct") cls += " cursor";
+      slotsHTML += `<span class="${cls}" data-i="${i}">${content}</span>`;
+    } else {
+      slotsHTML += `<span class="spell-slot given">${s.ch}</span>`;
+    }
+  });
+  slotsHTML += "</div>";
+
+  let cap = wrap.querySelector(".spelling-capture");
+  if (!cap) {
+    cap = document.createElement("input");
+    cap.type = "text";
+    cap.className = "spelling-capture";
+    cap.autocomplete = "off";
+    cap.autocapitalize = "off";
+    cap.autocorrect = "off";
+    cap.setAttribute("spellcheck", "false");
+    cap.setAttribute("aria-label", "Type the missing letters");
+    cap.addEventListener("input", handleSpellingInput);
+    cap.addEventListener("keydown", handleSpellingKeydown);
+    wrap.appendChild(cap);
+  }
+  const slotsEl = wrap.querySelector(".spell-slots");
+  if (slotsEl) slotsEl.outerHTML = slotsHTML;
+  else wrap.insertAdjacentHTML("afterbegin", slotsHTML);
+  try { cap.focus({ preventScroll: true }); } catch (_) { cap.focus(); }
+}
 
 // ── Button Events ──
 document.getElementById("spellingModeBtn").addEventListener("click", () => {
@@ -4421,14 +4782,88 @@ document.getElementById("spellingIntro").addEventListener("click", (e) => {
   }
 });
 
-// ✅ 移到外面：显示/隐藏单词（只注册一次）
+// ✅ 显示/隐藏中文释义（不显示英文单词，空格子始终保持下划线）
 document.getElementById("spellShowWords").addEventListener("click", () => {
+  playSpellSfx("click");
   spellingState.showWords = !spellingState.showWords;
   document.body.classList.toggle("spelling-show-words", spellingState.showWords);
   const btn = document.getElementById("spellShowWords");
   btn.innerHTML = spellingState.showWords ? icon("eye-slash") : icon("eye");
-  btn.title = spellingState.showWords ? "Hide words" : "Show words";
+  btn.title = spellingState.showWords ? "Hide meanings" : "Show meanings";
   btn.classList.toggle("active", spellingState.showWords);
+});
+
+// ── 默写模式 dropdown（向上展开）──
+const spellModeToggle = document.getElementById("spellModeToggle");
+const spellModeMenu = document.getElementById("spellModeMenu");
+const spellModeLabel = document.getElementById("spellModeLabel");
+const SPELL_MODE_LABELS = { all: "All", consonant: "Consonants", vowel: "Vowels" };
+
+function closeSpellModeMenu() {
+  spellModeMenu.style.display = "none";
+  spellModeToggle.setAttribute("aria-expanded", "false");
+}
+spellModeToggle.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const willOpen = spellModeMenu.style.display === "none";
+  spellModeMenu.style.display = willOpen ? "block" : "none";
+  spellModeToggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+});
+spellModeMenu.querySelectorAll(".spell-mode-option").forEach((opt) => {
+  opt.addEventListener("click", (e) => {
+    e.stopPropagation();
+    spellingState.maskMode = opt.dataset.mode;
+    spellModeLabel.textContent = SPELL_MODE_LABELS[spellingState.maskMode];
+    spellModeMenu.querySelectorAll(".spell-mode-option").forEach((o) => {
+      const on = o === opt;
+      o.classList.toggle("active", on);
+      o.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    closeSpellModeMenu();
+    playSpellSfx("click");
+    // 若正在拼某个词，立即按新模式重建该词格子
+    const idx = spellingState.currentIndex;
+    if (spellingState.active && spellingState.started && idx >= 0) {
+      const card = document.querySelector(`.card[data-spell-index="${idx}"]`);
+      if (card) {
+        const w = spellingState.vocabList[idx].word;
+        spellingState.letterStates = buildLetterStates(w, spellingState.maskMode);
+        spellingState.fillPositions = spellingState.letterStates
+          .map((s, i) => (s.role === "fill" ? i : -1))
+          .filter((i) => i >= 0);
+        spellingState.fillCursor = 0;
+        spellingState.typos = new Set();
+        if (spellingState.errorTimer) { clearTimeout(spellingState.errorTimer); spellingState.errorTimer = null; }
+        const oldWrap = card.querySelector(".spelling-input-wrap");
+        if (oldWrap) oldWrap.remove();
+        const wrap = document.createElement("div");
+        wrap.className = "spelling-input-wrap";
+        card.querySelector(".card-inner").insertBefore(wrap, card.querySelector(".card-inner").firstChild);
+        renderSpellingSlots(card);
+      }
+    }
+  });
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#spellModeWrap")) closeSpellModeMenu();
+});
+
+// ── 静音开关 ──
+function applySoundState() {
+  const btn = document.getElementById("spellSoundBtn");
+  btn.classList.toggle("muted", !spellingState.soundOn);
+  btn.querySelector(".snd-on").style.display = spellingState.soundOn ? "" : "none";
+  btn.querySelector(".snd-off").style.display = spellingState.soundOn ? "none" : "";
+  btn.title = spellingState.soundOn ? "Mute sounds" : "Unmute sounds";
+}
+spellingState.soundOn = localStorage.getItem(SPELL_SOUND_KEY) !== "0";
+applySoundState();
+document.getElementById("spellSoundBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  spellingState.soundOn = !spellingState.soundOn;
+  localStorage.setItem(SPELL_SOUND_KEY, spellingState.soundOn ? "1" : "0");
+  applySoundState();
+  if (spellingState.soundOn) playSpellSfx("click");
 });
 
 
@@ -4437,7 +4872,7 @@ document.getElementById("spellingBar").addEventListener("mouseup", (e) => {
   if (e.target.closest("select")) return;
   setTimeout(() => {
     const ac = document.querySelector(".card.spelling-active");
-    if (ac) { const inp = ac.querySelector(".spelling-input"); if (inp) inp.focus(); }
+    if (ac) { const inp = ac.querySelector(".spelling-capture") || ac.querySelector(".spelling-input"); if (inp) inp.focus(); }
   }, 10);
 });
 
@@ -4455,7 +4890,7 @@ document.getElementById("grid").addEventListener("click", (e) => {
     startSpellingFrom(idx);
   } else {
     const ac = document.querySelector(".card.spelling-active");
-    if (ac) { const inp = ac.querySelector(".spelling-input"); if (inp) inp.focus(); }
+    if (ac) { const inp = ac.querySelector(".spelling-capture") || ac.querySelector(".spelling-input"); if (inp) inp.focus(); }
   }
 });
 
@@ -4467,15 +4902,18 @@ function enterSpellingMode(wordList) {
 
   spellingState.active = true;
   spellingState.started = false;
-   spellingState.finished = false;          // ✅ 新增
+  spellingState.finished = false;          // ✅ 新增
   spellingState.showWords = false;         // ✅ 新增
   spellingState.currentIndex = -1;
   spellingState.vocabList = [...list];
   spellingState.results = new Array(list.length).fill(null);
   spellingState.waitingForEnter = false;
+  spellingState.typosByWord = {};          // 每次进入拼写模式重置错误位图
+  if (spellingState.errorTimer) { clearTimeout(spellingState.errorTimer); spellingState.errorTimer = null; }
+  closeSpellModeMenu();
 
   const grid = document.getElementById("grid");
-  grid.classList.remove("show-all-def", "hide-all-def", "hide-words");
+  grid.classList.remove("show-all-def", "hide-all-def", "hide-words", "show-zh-only", "show-all-examples");
   grid.innerHTML = "";
   spellingState.renderedCount = 0;
   renderSpellBatch(PAGE_SIZE);
@@ -4535,6 +4973,7 @@ function exitSpellingMode(rerender) {
   document.getElementById("spellShowWords").classList.remove("active");
   document.getElementById("spellingIntro").style.display = "none"; // ✅ 关闭弹窗
   document.body.classList.remove("spelling-mode");
+  applyDisplayMode();
   document.getElementById("spellingModeBtn").classList.remove("active");
   document.getElementById("spellingModeBtn").querySelector(".icon").innerHTML = icon("pencil-square");
 
@@ -4699,25 +5138,20 @@ function activateSpellingCard(index) {
 
   card.classList.add("spelling-active");
 
-  // Insert input (CSS hides word-text/word-def automatically)
+  // ✅ 逐字母格子：构建字母位状态 + 可填位置（CSS 自动隐藏 word-text/word-def）
+  spellingState.letterStates = buildLetterStates(word, spellingState.maskMode);
+  spellingState.fillPositions = spellingState.letterStates
+    .map((s, i) => (s.role === "fill" ? i : -1))
+    .filter((i) => i >= 0);
+  spellingState.fillCursor = 0;
+  spellingState.typos = new Set();
+  if (spellingState.errorTimer) { clearTimeout(spellingState.errorTimer); spellingState.errorTimer = null; }
+
   const wrap = document.createElement("div");
   wrap.className = "spelling-input-wrap";
-  const input = document.createElement("input");
-  input.type = "text";
-  input.className = "spelling-input";
-  input.autocomplete = "off";
-  input.autocapitalize = "off";
-  input.autocorrect = "off";
-  input.spellcheck = false;
-  input.maxLength = word.length;
-  wrap.appendChild(input);
-
   const inner = card.querySelector(".card-inner");
   inner.insertBefore(wrap, inner.firstChild);
-  input.focus();
-
-  input.addEventListener("keydown", handleSpellingKeydown);
-  input.addEventListener("input", handleSpellingInput);
+  renderSpellingSlots(card);
 
   card.scrollIntoView({ behavior: "smooth", block: "center" });
   playSpellingAudio(word);
@@ -4728,64 +5162,109 @@ function activateSpellingCard(index) {
 // ── Keydown ──
 function handleSpellingKeydown(e) {
   e.stopPropagation();
+  if (e.key === " ") { e.preventDefault(); relistenSpelling(); return; }
   if (e.key === "Enter") {
-
     e.preventDefault();
-    if (spellingState.waitingForEnter) { advanceSpelling(); }
-    else { submitSpelling(); }
+    // 只有整词已全部填对时，Enter 才推进（其余情况靠逐字母判定自动推进）
+    if (spellingState.fillCursor >= spellingState.fillPositions.length) finishSpellingWord();
+    return;
   }
-  if (e.key === " ") {
-    e.preventDefault();
-    relistenSpelling();
+  if (e.key === "Backspace") {
+    // 退格：把光标前一位已填对的字母退回空格，允许修正
+    const input = e.target;
+    if (input.value) return;
+    let cur = spellingState.fillCursor;
+    if (cur > 0) {
+      const abs = spellingState.fillPositions[cur - 1];
+      const st = spellingState.letterStates[abs];
+      if (st && st.status === "correct") {
+        st.status = "empty"; st.typed = null;
+        spellingState.fillCursor = cur - 1;
+        const idx = spellingState.currentIndex;
+        const card = document.querySelector(`.card[data-spell-index="${idx}"]`);
+        if (card) renderSpellingSlots(card);
+      }
+    }
   }
 }
 
-
-// ── Input (auto-submit on length match) ──
-function handleSpellingInput() {
-  if (spellingState.waitingForEnter) return;
+// ── Input：逐字母即时判定 ──
+function handleSpellingInput(e) {
+  const input = e.target;
   const idx = spellingState.currentIndex;
   if (idx < 0 || idx >= spellingState.vocabList.length) return;
-  const correctLen = spellingState.vocabList[idx].word.length;
-  const card = document.querySelector(`.card[data-spell-index="${idx}"]`);
-  if (!card) return;
-  const input = card.querySelector(".spelling-input");
-  if (!input) return;
-  if (input.value.length >= correctLen) {
-    input.disabled = true; // ✅ 新增：防止重复触发
-    setTimeout(() => submitSpelling(), 150);
+
+  // 从捕获框取最后一个输入字母，随后立即清空（我们只用它当键盘捕获器）
+  const raw = (input.value || "").toLowerCase();
+  input.value = "";
+  const typed = raw.replace(/[^a-z]/g, "").slice(-1);
+  if (!typed) return;
+
+  const cur = spellingState.fillCursor;
+  if (cur >= spellingState.fillPositions.length) return;
+  const abs = spellingState.fillPositions[cur];
+  const st = spellingState.letterStates[abs];
+  if (!st) return;
+
+  // 正在等待错误字母消失 + 重播期间，忽略新的输入
+  if (st.status === "error") return;
+
+  playSpellSfx("type");
+
+  if (typed === st.ch) {
+    st.status = "correct";
+    st.typed = typed;
+    spellingState.fillCursor = cur + 1;
+    const card = document.querySelector(`.card[data-spell-index="${idx}"]`);
+    if (!card) return;
+    renderSpellingSlots(card);
+    if (spellingState.fillCursor >= spellingState.fillPositions.length) {
+      finishSpellingWord();
+    }
+  } else {
+    // 错误：响 beep + 标红 + 记录错误位，短暂后清空该格并重播单词
+    st.status = "error";
+    st.typed = typed;
+    spellingState.typos.add(abs);
+    (spellingState.typosByWord[spellingState.vocabList[idx].word.toLowerCase()] ||= new Set()).add(abs);
+    playSpellSfx("error");
+    const card = document.querySelector(`.card[data-spell-index="${idx}"]`);
+    if (card) renderSpellingSlots(card);
+    const caughtIdx = idx;
+    if (spellingState.errorTimer) clearTimeout(spellingState.errorTimer);
+    spellingState.errorTimer = setTimeout(() => {
+      spellingState.errorTimer = null;
+      if (spellingState.currentIndex !== caughtIdx) return;
+      st.status = "empty";
+      st.typed = null;
+      const c = document.querySelector(`.card[data-spell-index="${caughtIdx}"]`);
+      if (c) renderSpellingSlots(c);
+      relistenSpelling(); // 重播一遍单词，格子仍为空等待重填
+    }, 480);
   }
 }
 
-// ── Submit ──
-function submitSpelling() {
+// 整词全部填对后的收尾
+function finishSpellingWord() {
   const idx = spellingState.currentIndex;
-  if (idx < 0 || !spellingState.started) return;
+  if (idx < 0) return;
   const card = document.querySelector(`.card[data-spell-index="${idx}"]`);
   if (!card) return;
-  const input = card.querySelector(".spelling-input");
-  if (!input) return;
+  // 中途错过也算错（进错题本 + 计入错误率），但体验上必须填对才走到这里
+  const hadTypo = spellingState.typos.size > 0;
+  spellingState.results[idx] = hadTypo ? "wrong" : "correct";
+  playSpellSfx("correct");
+  card.classList.remove("spelling-active");
+  card.classList.add("spelling-answered", hadTypo ? "spelling-wrong" : "spelling-correct");
+  const cap = card.querySelector(".spelling-capture");
+  if (cap) cap.blur();
+  showWordAndDef(card);
+  setTimeout(() => advanceSpelling(), 480);
+}
 
-  const correct = spellingState.vocabList[idx].word.toLowerCase();
-  const answer = input.value.trim().toLowerCase();
-
-  const wrap = card.querySelector(".spelling-input-wrap");
-  if (wrap) wrap.remove();
-
-  if (answer === correct) {
-    spellingState.results[idx] = "correct";
-    card.classList.add("spelling-correct");
-    card.classList.remove("spelling-active");
-    showWordAndDef(card);
-    setTimeout(() => advanceSpelling(), 400);
-  } else {
-    spellingState.results[idx] = "wrong";
-    card.classList.add("spelling-wrong");
-    card.classList.remove("spelling-active");
-    spellingState.waitingForEnter = true;
-    showLetterComparison(card, answer, correct);
-    showWordAndDef(card);
-  }
+// 兼容旧调用（如 Kafka/快捷键残留）：整词未填完时不强行提交
+function submitSpelling() {
+  if (spellingState.fillCursor >= spellingState.fillPositions.length) finishSpellingWord();
 }
 
 function showWordAndDef(card) {
@@ -4834,6 +5313,7 @@ function advanceSpelling() {
 function skipSpelling() {
   const idx = spellingState.currentIndex;
   if (idx < 0 || idx >= spellingState.vocabList.length) return;
+  if (spellingState.errorTimer) { clearTimeout(spellingState.errorTimer); spellingState.errorTimer = null; }
   spellingState.results[idx] = "skipped";
   const card = document.querySelector(`.card[data-spell-index="${idx}"]`);
   if (card) {

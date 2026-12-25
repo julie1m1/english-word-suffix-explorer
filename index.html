@@ -127,9 +127,13 @@
     <span class="percent-tag"> <b id="match-percent">0%</b></span>
   </div>
 
-  <button class="util-btn" id="toggleAllBtn" title="Show All" aria-label="Show All">
-    <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span><span class="label">Show All</span>
-  </button>
+  <div class="display-mode-wrap" id="displayModeWrap" title="Display mode">
+    <select id="displayModeSelect" aria-label="Display mode" title="Display mode">
+      <option value="en">EN</option>
+      <option value="zh">ZH</option>
+      <option value="both">Both</option>
+    </select>
+  </div>
 
   <button class="util-btn" id="viewToggleBtn" title="Card" aria-label="Card">
     <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25a2.25 2.25 0 0 1-2.25-2.25v-2.25Z"/></svg></span><span class="label">Card</span>
@@ -150,6 +154,10 @@
 
   <button class="util-btn" id="reviewBtn" title="Review · Wordlist">
     <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c.1.14.157.3.157.468v17.96a.75.75 0 0 1-1.187.608L12 19.5l-4.563 3.858A.75.75 0 0 1 6.25 22.75V3.79c0-.168.057-.328.157-.468C6.99 2.6 8.4 2.25 12 2.25s5.01.35 5.593 1.072Z"/></svg></span><span class="label">Review</span>
+  </button>
+
+  <button class="util-btn" id="synBtn" title="Synonym quadrants" onclick="location.href='synonym-explorer.html'">
+    <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span><span class="label">Synonyms</span>
   </button>
 
   <button class="util-btn" id="dashBtn" title="Statistics" onclick="location.href='dashboard2.html'">
@@ -308,7 +316,22 @@
 
 <!-- ══ SPELLING BAR ══ -->
 <div class="spelling-bar" id="spellingBar" style="display: none;">
-     <button id="spellShowWords" class="player-btn spell-show-btn" title="Show/Hide words" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></button>
+  <!-- 默写模式（向上展开 dropdown）：全部 / 辅音 / 元音 -->
+  <div class="spell-mode-wrap" id="spellModeWrap">
+    <button id="spellModeToggle" class="spell-mode-toggle" title="Dictation mode" aria-haspopup="true" aria-expanded="false">
+      <span class="spell-mode-icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+      <span id="spellModeLabel">All</span>
+      <svg class="spell-mode-caret" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 15 6-6 6 6"/></svg>
+    </button>
+    <div class="spell-mode-menu" id="spellModeMenu" role="menu" style="display:none">
+      <div class="spell-mode-menu-title">Dictation mode</div>
+      <button class="spell-mode-option active" data-mode="all" role="menuitemradio" aria-checked="true"><span class="spell-mode-opt-main">All</span><span class="spell-mode-opt-sub">Spell every letter</span></button>
+      <button class="spell-mode-option" data-mode="consonant" role="menuitemradio" aria-checked="false"><span class="spell-mode-opt-main">Consonants</span><span class="spell-mode-opt-sub">Vowels shown · fill consonants</span></button>
+      <button class="spell-mode-option" data-mode="vowel" role="menuitemradio" aria-checked="false"><span class="spell-mode-opt-main">Vowels</span><span class="spell-mode-opt-sub">Consonants shown · fill vowels</span></button>
+    </div>
+  </div>
+  <div class="player-sep"></div>
+     <button id="spellShowWords" class="player-btn spell-show-btn" title="Show/Hide meanings" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></button>
   <button class="player-btn" id="spellSkip" title="Skip"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8.689c0-.864.933-1.406 1.683-.977l7.108 4.061a1.125 1.125 0 0 1 0 1.954l-7.108 4.061A1.125 1.125 0 0 1 3 16.811V8.69ZM12.75 8.689c0-.864.933-1.406 1.683-.977l7.108 4.061a1.125 1.125 0 0 1 0 1.954l-7.108 4.061a1.125 1.125 0 0 1-1.683-.977V8.69Z"/></svg></button>
   <button class="player-btn" id="spellListen" title="Replay"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"/></svg></button>
   <div class="player-opt">
@@ -322,8 +345,9 @@
   </div>
   <span class="player-progress" id="spellProgress">0/0</span>
   <div class="player-sep"></div>
+  <button class="player-btn spell-sound-btn" id="spellSoundBtn" title="Mute sounds"><svg class="snd-on" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H3v6h3l5 4V5Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="snd-off" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H3v6h3l5 4V5Z"/><path stroke-linecap="round" stroke-linejoin="round" d="m16 9 5 6m0-6-5 6"/></svg></button>
   <button class="player-btn" id="spellExit" title="Exit spelling"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button>
-    <span id="spellHints" class="spell-hints" style="display:none">Enter = next · Space = replay</span>
+    <span id="spellHints" class="spell-hints" style="display:none">Type letter · wrong = retry · Space = replay</span>
 </div>
 
       <!-- ✅ 新增：拼写模式引导弹窗 -->

@@ -1,0 +1,179 @@
+/* 同义词四象限 · 独立页样式，沿用 style.css 的 MD3 变量（浅/深双主题） */
+
+.se-body {
+  margin: 0;
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+  background: var(--bg);
+  color: var(--text-1);
+  font-family: "DM Sans", "PingFang SC", system-ui, -apple-system, sans-serif;
+}
+
+/* ── Hero ── */
+.se-hero {
+  position: relative;
+  margin: clamp(12px, 2vw, 28px);
+  padding: clamp(22px, 3vw, 44px) clamp(24px, 4vw, 64px);
+  border-radius: 28px;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  overflow: hidden;
+}
+.se-hero-top {
+  position: absolute;
+  top: 16px; right: 16px;
+  display: flex; gap: 8px;
+}
+.se-hero h1 {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.se-sub {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  opacity: 0.85;
+  max-width: 620px;
+}
+.se-hero-stats {
+  display: flex; flex-wrap: wrap; gap: 8px 26px;
+  margin-top: clamp(20px, 2.4vw, 32px);
+  font-size: 12px;
+  align-items: baseline;
+  opacity: 0.9;
+}
+.se-hero-stats b { font-size: 16px; font-weight: 500; }
+
+/* ── 主区布局 ── */
+.se-main {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 26px);
+  padding: 0 clamp(12px, 2vw, 28px) clamp(24px, 3vw, 44px);
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .se-main { grid-template-columns: 1fr; }
+}
+
+/* ── 左侧组列表 ── */
+.se-side {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  position: sticky;
+  top: 16px;
+}
+.se-side-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 13px; font-weight: 500;
+  margin-bottom: 12px;
+}
+.se-count { font-size: 11px; color: var(--text-3); font-weight: 400; }
+.se-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.se-search:focus { border-color: var(--accent); }
+.se-list {
+  margin-top: 10px;
+  max-height: min(60vh, 620px);
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.se-item {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.se-item:hover { background: var(--state-hover); }
+.se-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.se-item-num { font-size: 12px; opacity: 0.72; font-variant-numeric: tabular-nums; }
+.se-item-rank { font-size: 10px; color: var(--text-3); margin-right: 7px; }
+.se-side-note {
+  margin: 12px 0 0; padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px; line-height: 1.6; color: var(--text-3);
+}
+
+/* ── 右侧四象限卡 ── */
+.se-chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(16px, 2vw, 26px);
+  min-width: 0;
+}
+.se-chart-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  margin-bottom: 4px;
+}
+.se-chart-head h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.se-chart-sub { margin: 6px 0 0; font-size: 12px; color: var(--text-2); line-height: 1.6; }
+.se-axis-badge {
+  flex: none;
+  font-size: 11px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.se-chart-wrap { width: 100%; }
+#chart { width: 100%; height: auto; display: block; overflow: visible; }
+
+/* 象限底色 */
+.quadrant { fill: var(--accent-soft); opacity: 0.35; }
+.quad-2, .quad-3 { opacity: 0.16; }
+.grid-line { stroke: var(--border); stroke-width: 1; }
+.axis-label { font-size: 11px; fill: var(--text-3); font-family: inherit; }
+.quad-label { font-size: 11px; fill: var(--text-3); font-family: inherit; opacity: 0.9; }
+.axis-title { font-size: 12px; fill: var(--text-2); font-family: inherit; font-weight: 500; }
+
+/* 词条点 */
+.pt { cursor: pointer; }
+.pt rect { fill: var(--bg); stroke: var(--accent); stroke-width: 1; rx: 6; }
+.pt.phrase rect { stroke-dasharray: 3 2; }
+.pt.selected rect { fill: var(--accent); }
+.pt.selected text { fill: var(--md-on-primary) !important; }
+.pt text { font-size: 11px; font-family: inherit; fill: var(--text-1); pointer-events: none; }
+
+/* 辨析面板 */
+.se-detail {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  min-height: 62px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.se-detail-hint { color: var(--text-3); font-size: 12px; }
+.se-detail-word { font-weight: 500; font-size: 15px; color: var(--accent); }
+.se-detail-tag {
+  display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); margin-left: 8px; vertical-align: middle;
+}
+.se-detail-meta { color: var(--text-2); font-size: 11px; margin-top: 5px; }

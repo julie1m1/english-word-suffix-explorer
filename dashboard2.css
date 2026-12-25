@@ -929,6 +929,13 @@ html {
   text-overflow: ellipsis;
 }
 
+/* 英文词名长短不一（Noun 4 字母 vs Conjunction 11 字母），
+   若按内容自适应会把右侧数字/百分比列推得参差不齐；
+   固定列宽让数字列起点一致 → 与中文版一样排成竖线。中文态不受影响。 */
+html[lang="en"] .legend-name {
+  flex: 0 0 6.5em;           /* ≈75px，够放下最长的 Interjection */
+}
+
 .legend-num {
   position: relative;
   flex: 0 0 auto;
