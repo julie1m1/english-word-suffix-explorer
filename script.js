@@ -214,6 +214,7 @@
         letter: null,
         phonics: null,
         syllable: null, // { nSyl, anchors, focus, vce, diph }
+        alphabetSound: null, // 26 字母发音规则：{ L, s, c, t, rule }
         search: null,
         cluster: null, // 语义分类簇号（int）或 null
         wordType: "word", // word | phrase | all（3+ 词短语已在加载时全局剔除）
@@ -878,6 +879,150 @@
       /* ═══════════════════════════════════════
    PHONICS · Letter-Combination Classification
 ═══════════════════════════════════════ */
+      /* ═══════════════════════════════════════
+         ALPHABET SOUNDS · 26 字母发音规则（内容取自 english_alphabet_sounds.html）
+         每条规则：[发音, 触发条件, 类型, 拼写正则, 排除正则?, IPA正则?, IPA排除正则?]
+         IPA 正则存在时，要求本地英式音标(data/ipa.json)命中；无音标的词不参与该条筛选。
+      ═══════════════════════════════════════ */
+      const ALPHABET_SOUNDS = [
+        ["A", "字母名 /eɪ/", [
+          ["/æ/", "重读闭音节（后面有辅音）", "v", "a(?=[bcdfghjklmnpqrstvwxyz])", "a[bcdfghjklmnpqrstvwxyz]+e$", "æ"],
+          ["/eɪ/", "开音节 / 结尾不发音e（a-e）", "v", "a(?:[bcdfghjklmnpqrstvwxyz]e$|$)", null, "eɪ"],
+          ["/ɑː/", "在 r / ss / sk / st 前", "v", "a(?=r|ss|sk|st)", null, "ɑ"],
+          ["/ɔː/", "在 l / ll 前，或 wa- 开头", "v", "^wa|a(?=ll?)", null, "(?:ɔ|ɒ)"],
+          ["/ə/", "非重读音节（弱读）", "v", "a", null, "ə"],
+          ["/e/", "少数词（any/many）", "v", "a(?=ny\\b)", null, "e"],
+        ]],
+        ["B", "字母名 /biː/", [
+          ["/b/", "一般情况", "c", "b", "(?:mb|bt)$", "b"],
+          ["（静音）", "词尾 -mb / -bt", "si", "(?:mb|bt)$", null, null, "b"],
+        ]],
+        ["C", "字母名 /siː/", [
+          ["/k/", "后接 a / o / u、辅音、词尾", "c", "c(?=[aoubcdfghjklmnpqrstvwxyz]|$)", null, "k"],
+          ["/s/", "后接 e / i / y", "c", "c(?=[eiy])", null, "s"],
+          ["/ʃ/", "后接 ia / ie / io（合成sh）", "sp", "c(?=i[aeo])", null, "ʃ"],
+          ["/tʃ/", "个别借词（cello等）", "sp", "c(?=el[a-z])", null, "tʃ"],
+        ]],
+        ["D", "字母名 /diː/", [
+          ["/d/", "一般情况", "c", "d", null, "d"],
+          ["/dʒ/", "后接 u + 元音（dh→j 化）", "sp", "d(?=u[aeiou])", null, "dʒ"],
+          ["（常弱化/省略）", "-nd / -ld 连读时", "si", "(?:nd|ld)$", null, null, "d"],
+        ]],
+        ["E", "字母名 /iː/", [
+          ["/e/", "重读闭音节", "v", "e(?=[bcdfghjklmnpqrstvwxyz])", "e[bcdfghjklmnpqrstvwxyz]+e$", "e"],
+          ["/iː/", "开音节 / 结尾e / ee", "v", "ee|[^aeiouy]e$", null, "iː"],
+          ["/ɪ/", "非重读前缀/后缀", "v", "^(?:be|de|re|pre|ex|en|em)|(?:ed|es|en|er|est)$", null, "ɪ"],
+          ["/ə/", "非重读音节（弱读，最常见）", "v", "e", null, "ə"],
+          ["（静音）", "词尾不发音e（魔法e）", "si", "[^aeiouy]e$", "(?:ee|ye)$", null, "e$"],
+        ]],
+        ["F", "字母名 /ef/", [
+          ["/f/", "一般情况", "c", "f", "^of$", "f"],
+          ["/v/", "个别词（of）", "sp", "^of$", null, "v"],
+        ]],
+        ["G", "字母名 /dʒiː/", [
+          ["/ɡ/", "后接 a / o / u、辅音、词尾（硬音）", "c", "g(?=[aoubcdfghjklmnpqrstvwxyz]|$)", "gn", "ɡ"],
+          ["/dʒ/", "后接 e / i / y（软音）", "c", "g(?=[eiy])", null, "dʒ"],
+          ["/ʒ/", "法语借词（-ge结尾）", "sp", "ge$", null, "ʒ"],
+          ["（静音）", "gn 组合中", "si", "gn", null, null, "ɡ"],
+        ]],
+        ["H", "字母名 /eɪtʃ/", [
+          ["/h/", "词首（多数情况）", "c", "^h", "^(?:hour|honest|heir|honou?r|herb)", "h"],
+          ["（静音）", "hour/honest/heir 等；或 ch/gh/ph 组合", "si", "^(?:hour|honest|heir|honou?r|herb)|(?:ch|gh|ph)", null, null, "h"],
+        ]],
+        ["I", "字母名 /aɪ/", [
+          ["/ɪ/", "重读闭音节", "v", "i(?=[bcdfghjklmnpqrstvwxyz])", "i[bcdfghjklmnpqrstvwxyz]+e$", "ɪ"],
+          ["/aɪ/", "开音节 / 结尾e（i-e）", "v", "i(?:[bcdfghjklmnpqrstvwxyz]e$|$)", null, "aɪ"],
+          ["/ɜː/", "在 r 后（ir）", "v", "ir", null, "ɜ"],
+          ["/ə/ /ɪ/", "非重读音节", "v", "i", null, "(?:ə|ɪ)"],
+        ]],
+        ["J", "字母名 /dʒeɪ/", [
+          ["/dʒ/", "几乎总是这个音", "c", "j", null, "dʒ"],
+          ["/j/或/h/", "少数外来词（西班牙语借词）", "sp", "^jalap", null, "(?:h|j)"],
+        ]],
+        ["K", "字母名 /keɪ/", [
+          ["/k/", "一般情况（a/o/u/辅音前）", "c", "k", "^kn", "k"],
+          ["（静音）", "kn- 组合中（k不发音）", "si", "^kn", null, null, "k"],
+        ]],
+        ["L", "字母名 /el/", [
+          ["/l/", "一般情况", "c", "l", "(?:ld|lk|lm)$", "l"],
+          ["（常弱化）", "-ld / -lk / -lm 中", "si", "(?:ld|lk|lm)$", null, null, "l"],
+        ]],
+        ["M", "字母名 /em/", [
+          ["/m/", "一般情况", "c", "m", "^mn|mn$", "m"],
+          ["（静音）", "mn 词首/词尾（m不发音）", "si", "^mn|mn$", null, null, "m"],
+        ]],
+        ["N", "字母名 /en/", [
+          ["/n/", "一般情况", "c", "n", "n(?=[kg])|mn$", "n"],
+          ["/ŋ/", "在 k / g 前（ng同化）", "sp", "n(?=[kg])", null, "ŋ"],
+          ["（静音）", "mn 组合中", "si", "mn$", null, null, "n"],
+        ]],
+        ["O", "字母名 /oʊ/", [
+          ["/ɒ/或/ɑː/", "重读闭音节", "v", "o(?=[bcdfghjklmnpqrstvwxyz])", "o[bcdfghjklmnpqrstvwxyz]+e$", "(?:ɒ|ɑ)"],
+          ["/oʊ/", "开音节 / 结尾e（o-e）", "v", "o(?:[bcdfghjklmnpqrstvwxyz]e$|$)", null, "əʊ"],
+          ["/ʌ/", "部分词（o在m/n/v/th前）", "v", "o(?=[mnv]|th)", null, "ʌ"],
+          ["/uː/", "部分词（o→oo）", "v", "^(?:do|who|to|move|lose|prove)$", null, "uː"],
+          ["/ə/", "非重读音节", "v", "o", null, "ə"],
+        ]],
+        ["P", "字母名 /piː/", [
+          ["/p/", "一般情况", "c", "p", "^p(?:n|s|t)|ph", "p"],
+          ["/f/", "ph 组合（发f）", "sp", "ph", null, "f"],
+          ["（静音）", "pn / ps / pt 词首", "si", "^p(?:n|s|t)", null, null, "p"],
+        ]],
+        ["Q", "字母名 /kjuː/", [
+          ["/kw/", "qu 组合（最常见）", "c", "qu", null, "kw"],
+          ["/k/", "个别法语借词（q单独）", "sp", "q(?!u)", null, "k"],
+        ]],
+        ["R", "字母名 /ɑːr/", [
+          ["/r/", "一般情况（卷舌，不颤）", "c", "r", null, "r"],
+          ["（改变前元音）", "ar/er/ir/or/ur 中", "sp", "[aeiou]r", null, "(?:ɑː|ɜː|ɔː|əː)"],
+        ]],
+        ["S", "字母名 /es/", [
+          ["/s/", "词首/清辅音旁/双写ss", "c", "^s|ss|s(?=[ptkfθ])", null, "s"],
+          ["/z/", "元音间/词尾浊音后/复数-s", "c", "[aeiou]s[aeiou]|s$", null, "z"],
+          ["/ʃ/", "后接 h→sh；或 -sion/-ssion", "sp", "sh|ssi?on", null, "ʃ"],
+          ["/ʒ/", "-sion（浊化）", "sp", "sion", null, "ʒ"],
+          ["（静音）", "isle/island 等", "si", "^isl", null, null, "s"],
+        ]],
+        ["T", "字母名 /tiː/", [
+          ["/t/", "一般情况", "c", "t", "tion|tial|ture|tual|th", "t"],
+          ["/ʃ/", "ti + 元音（-tion/-tial）", "sp", "ti(?=[aeiou])", null, "ʃ"],
+          ["/tʃ/", "tu + 元音（-ture/-tual）", "sp", "tu(?=[aeiou])", null, "tʃ"],
+          ["/ð/", "th 浊音（代词/虚词）", "sp", "th", null, "ð"],
+          ["/θ/", "th 清音（实词）", "sp", "th", null, "θ"],
+          ["（闪音/弱化）", "美式 t 在元音间", "si", "[aeiou]t[aeiou]", null, "t"],
+        ]],
+        ["U", "字母名 /juː/", [
+          ["/ʌ/", "重读闭音节", "v", "u(?=[bcdfghjklmnpqrstvwxyz])", "u[bcdfghjklmnpqrstvwxyz]+e$", "ʌ"],
+          ["/juː/或/uː/", "开音节 / 结尾e", "v", "u(?:[bcdfghjklmnpqrstvwxyz]e$|$)", null, "(?:juː|uː)"],
+          ["/ɜː/", "在 r 后（ur）", "v", "ur", null, "ɜː"],
+          ["/ʊ/", "部分词（u→oo短）", "v", "u(?=[tdsfkp]|sh)", null, "ʊ"],
+        ]],
+        ["V", "字母名 /viː/", [
+          ["/v/", "几乎总是（上齿咬下唇）", "c", "v", null, "v"],
+          ["⚠中式易错", "常被误读成 w / f", "sp", "v", null, "v"],
+        ]],
+        ["W", "字母名 /ˈdʌbljuː/", [
+          ["/w/", "词首（元音前）", "c", "^w(?=[aeiou])", "^who", "w"],
+          ["（静音）", "wr / wh(o) / 词尾aw等", "si", "^wr|^wh(?=o)|(?:aw|ow)$", null, null, "w"],
+          ["/uː/或/əʊ/", "作元音（与a/o组合）", "v", "(?:ow|aw)", null, "(?:əʊ|aʊ|uː)"],
+        ]],
+        ["X", "字母名 /eks/", [
+          ["/ks/", "词尾/辅音前（最常见）", "c", "x(?=[bcdfghjklmnpqrstvwxyz]|$)", null, "ks"],
+          ["/ɡz/", "重音在x后一音节（ex-）", "sp", "ex(?=[aeiou])", null, "ɡˈ?z"],
+          ["/z/", "词首（xyl-等，罕见）", "sp", "^xy"],
+        ]],
+        ["Y", "字母名 /waɪ/", [
+          ["/j/", "词首作辅音", "c", "^y", null, "j"],
+          ["/aɪ/", "词尾/开音节作元音", "v", "y$", null, "aɪ"],
+          ["/i/", "多音节词尾作元音", "v", "y$", null, "ɪ"],
+          ["/ɪ/", "部分词（闭音节）", "v", "y(?=[bcdfghjklmnpqrstvwxyz])", null, "ɪ"],
+        ]],
+        ["Z", "字母名 /zed/或/ziː/", [
+          ["/z/", "一般情况（美式）", "c", "z", null, "z"],
+          ["/s/", "英式部分词/某些后缀", "sp", "z", null, "s"],
+        ]],
+      ];
+
       const PHONICS_GROUPS = [
         {
           id: "short-vowel", label: "Short Vowels", rows: [
@@ -1029,11 +1174,17 @@
           cols: 3,
         },
         { id: "syllable", label: "Syllables", groups: [], cols: 1 },
+        { id: "alphabet-sounds", label: "Alphabet Sounds", groups: [], cols: 1 },
       ];
       const phonicsSectionCounts = {};
       PHONICS_SECTIONS.forEach((s) => {
         if (s.id === "syllable") {
           phonicsSectionCounts[s.id] = SYLLABLE_SKELS.length;
+          return;
+        }
+        if (s.id === "alphabet-sounds") {
+          phonicsSectionCounts[s.id] = ALPHABET_SOUNDS.reduce(
+            (n, g) => n + g[2].length, 0);
           return;
         }
         phonicsSectionCounts[s.id] = s.groups.reduce(
@@ -1070,6 +1221,52 @@
         return vocab.reduce((n, v) => n + (re.test(v.word) ? 1 : 0), 0);
       }
 
+      /* ── Alphabet Sounds：拼写 + 本地英式音标的规则判定与全库计数 ── */
+      const asReCache = {};
+      function asRe(src) {
+        if (!asReCache[src]) asReCache[src] = new RegExp(src, "i");
+        return asReCache[src];
+      }
+      function asRuleTest(r, w, p) {
+        if (!asRe(r[3]).test(w)) return false;
+        if (r[4] && asRe(r[4]).test(w)) return false;
+        if (r[5] && (!p || !asRe(r[5]).test(p))) return false;
+        if (r[6] && p && asRe(r[6]).test(p)) return false;
+        return true;
+      }
+      function asWordMatch(rule, wordLower) {
+        const w = String(wordLower).toLowerCase();
+        return asRuleTest(rule, w, localIPA[w] || "");
+      }
+      // 全库命中数缓存：随 vocab / localIPA 引用变化而失效
+      let asCountCache = null, asCacheVocab = null, asCacheIPA = null;
+      function asCounts() {
+        if (asCountCache && asCacheVocab === vocab && asCacheIPA === localIPA)
+          return asCountCache;
+        const map = new Map();
+        ALPHABET_SOUNDS.forEach(([, , rules]) =>
+          rules.forEach((r) => map.set(r, 0)));
+        vocab.forEach((v) => {
+          const w = String(v.word).toLowerCase();
+          const p = localIPA[w] || "";
+          ALPHABET_SOUNDS.forEach(([, , rules]) =>
+            rules.forEach((r) => {
+              if (asRuleTest(r, w, p)) map.set(r, map.get(r) + 1);
+            }));
+        });
+        asCountCache = map;
+        asCacheVocab = vocab;
+        asCacheIPA = localIPA;
+        return map;
+      }
+      // 少数条件（弱读定位、连读弱化、教学提示）无法由拼写+音标精确判定，标为近似
+      const AS_APPROX = new Set([
+        "A|/ə/", "E|/ə/", "I|/ə/ /ɪ/", "O|/ə/",
+        "D|（常弱化/省略）", "L|（常弱化）", "R|（改变前元音）",
+        "T|（闪音/弱化）", "H|（静音）", "V|⚠中式易错", "X|/z/"
+      ]);
+      const AS_TAGS = { v: "元音", c: "辅音", sp: "特殊/组合", si: "静音" };
+
       // OR-regex over all combos of a sub-category
       const phonicsGroupRegexCache = {};
       function phonicsGroupRegex(catId) {
@@ -1092,6 +1289,88 @@
         const re = new RegExp(src, "i");
         phonicsGroupRegexCache[catId] = re;
         return re;
+      }
+
+      /* ── Alphabet Sounds 页签：A-Z 导航 + 26 字母 × 84 条发音规则 ── */
+      function renderAlphabetSoundsArea(body) {
+        const cf = currentFilter.alphabetSound;
+        const counts = asCounts();
+        const wrap = document.createElement("div");
+        wrap.className = "as-area";
+
+        const intro = document.createElement("div");
+        intro.className = "as-intro";
+        intro.innerHTML =
+          "26 letters · <b>84</b> pronunciation rules · click any row to filter the word list. " +
+          '<span class="as-hint">Count = words matched by spelling + local British IPA; ~ marks approximate rules.</span>';
+        wrap.appendChild(intro);
+
+        const nav = document.createElement("div");
+        nav.className = "as-nav";
+        ALPHABET_SOUNDS.forEach(([L]) => {
+          const b = document.createElement("button");
+          b.className = "as-nav-btn" + (cf && cf.L === L ? " active" : "");
+          b.type = "button";
+          b.textContent = L;
+          b.title = "Jump to " + L;
+          b.onclick = () => {
+            const card = wrap.querySelector('[data-as-letter="' + L + '"]');
+            if (!card) return;
+            card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            card.classList.add("as-flash");
+            setTimeout(() => card.classList.remove("as-flash"), 900);
+          };
+          nav.appendChild(b);
+        });
+        wrap.appendChild(nav);
+
+        ALPHABET_SOUNDS.forEach(([L, name, rules]) => {
+          const card = document.createElement("div");
+          card.className = "as-card";
+          card.dataset.asLetter = L;
+          const head = document.createElement("div");
+          head.className = "as-card-head";
+          head.innerHTML =
+            '<span class="as-letter">' + esc(L) + "</span>" +
+            '<span class="as-name">' + esc(name) + "</span>" +
+            '<span class="as-rule-count">' + rules.length + "</span>";
+          card.appendChild(head);
+
+          const list = document.createElement("div");
+          list.className = "as-list";
+          rules.forEach((r) => {
+            const isActive = !!(cf && cf.rule === r);
+            const cnt = isActive ? filteredVocab.length : counts.get(r);
+            const approx = AS_APPROX.has(L + "|" + r[0]);
+            const row = document.createElement("button");
+            row.className = "as-row" + (isActive ? " active" : "");
+            row.type = "button";
+            row.dataset.asKey = L + "|" + r[0];
+            row.title = esc(r[0]) + " · " + esc(r[1]) + " · " + cnt + " words";
+            row.innerHTML =
+              '<span class="as-sound">' + esc(r[0]) + "</span>" +
+              '<span class="as-tag as-tag-' + esc(r[2]) + '">' +
+              (AS_TAGS[r[2]] || esc(r[2])) + "</span>" +
+              '<span class="as-cond">' + esc(r[1]) + "</span>" +
+              '<span class="as-num">' + (approx ? "~" : "") + cnt + "</span>";
+            row.onclick = () => {
+              const st = body.scrollTop;
+              currentFilter.alphabetSound = isActive
+                ? null
+                : { L: L, s: r[0], c: r[1], t: r[2], rule: r };
+              applyFilters();
+              renderPhonicsBar();
+              const nb = document.getElementById("phonicsPanelBody");
+              if (nb) nb.scrollTop = st;
+              if (isMobile()) document.getElementById("grid").scrollTop = 0;
+            };
+            list.appendChild(row);
+          });
+          card.appendChild(list);
+          wrap.appendChild(card);
+        });
+
+        body.appendChild(wrap);
       }
 
       function renderPhonicsBar() {
@@ -1119,15 +1398,16 @@
           catRow.appendChild(btn);
         });
 
-        // Clear-filter button (letter-combination / syllable shared)
-        if (currentFilter.phonics || sylActive(currentFilter.syllable)) {
+        // Clear-filter button (letter-combination / syllable / alphabet-sounds shared)
+        if (currentFilter.phonics || sylActive(currentFilter.syllable) || currentFilter.alphabetSound) {
           const clear = document.createElement("button");
           clear.className = "phonics-chip phonics-clear";
           clear.textContent = "✕ Clear";
-          clear.title = "Clear the letter-combination and syllable filters";
+          clear.title = "Clear the phonics, syllable and alphabet-sound filters";
           clear.onclick = () => {
             currentFilter.phonics = null;
             currentFilter.syllable = null;
+            currentFilter.alphabetSound = null;
             phonicsSection = null;
             collapsedSubcats.clear();
             applyFilters();
@@ -1142,6 +1422,8 @@
         const section = PHONICS_SECTIONS.find((s) => s.id === phonicsSection);
         if (section && section.id === "syllable") {
           renderSyllableArea(body);
+        } else if (section && section.id === "alphabet-sounds") {
+          renderAlphabetSoundsArea(body);
         } else if (section) {
           const area = document.createElement("div");
           area.className = "phonics-section-area";
@@ -1272,6 +1554,11 @@
           const cond = sylCondLabel(s);
           label.textContent = cond ? `Syllable · ${cond}` : "Syllables";
           label.title = cond;
+          fab.classList.add("active");
+        } else if (currentFilter.alphabetSound) {
+          const as = currentFilter.alphabetSound;
+          label.textContent = `${as.L} · ${as.s}`;
+          label.title = `${as.s} · ${as.c}`;
           fab.classList.add("active");
         } else if (p) {
           label.textContent = p.whole ? p.category : `${p.combo} · ${p.sound}`;
@@ -3876,6 +4163,13 @@ function renderSuffixControls(filterText = "") {
           const syl = currentFilter.syllable;
           filteredVocab = filteredVocab.filter((v) =>
             sylWordMatch(syl, v.word.toLowerCase()),
+          );
+        }
+        // Alphabet Sounds: 26 字母发音规则（拼写 + 本地英式音标）
+        if (currentFilter.alphabetSound) {
+          const rule = currentFilter.alphabetSound.rule;
+          filteredVocab = filteredVocab.filter((v) =>
+            asWordMatch(rule, v.word.toLowerCase()),
           );
         }
         // Search filter: match word or definition

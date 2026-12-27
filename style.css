@@ -3180,7 +3180,7 @@ body.spelling-mode .card-review {
 
 .phonics-cat-row {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -3188,6 +3188,10 @@ body.spelling-mode .card-review {
 }
 .phonics-cat-row::-webkit-scrollbar {
   height: 0;
+}
+.phonics-cat-row .phonics-chip {
+  padding: 0 7px;
+  font-size: 10.5px;
 }
 
 .phonics-chip {
@@ -3875,6 +3879,155 @@ body.spelling-mode .card-review {
 }
 .syl-ov-chip.active {
   border-style: solid;
+}
+
+/* ── Alphabet Sounds 页签：A-Z 导航 + 26 字母发音规则 ── */
+.as-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px 8px;
+}
+.as-intro {
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.6;
+  padding: 0 4px;
+}
+.as-intro b {
+  color: var(--text-1);
+  font-weight: 500;
+}
+.as-hint {
+  opacity: 0.85;
+}
+.as-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 0 2px;
+}
+.as-nav-btn {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--accent);
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.as-nav-btn:hover,
+.as-nav-btn.active {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  border-color: var(--md-primary);
+}
+.as-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  scroll-margin-top: 8px;
+}
+.as-card.as-flash {
+  border-color: var(--accent);
+}
+.as-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--surface-2);
+}
+.as-letter {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 20px;
+  font-family: "DM Sans", sans-serif;
+  line-height: 1.2;
+}
+.as-name {
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+.as-rule-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-3);
+}
+.as-list {
+  display: flex;
+  flex-direction: column;
+}
+.as-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  text-align: left;
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  transition: background 0.12s;
+}
+.as-row:first-child {
+  border-top: 0;
+}
+.as-row:hover {
+  background: var(--state-hover);
+}
+.as-row.active {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+}
+.as-sound {
+  flex: 0 0 66px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.as-row.active .as-sound {
+  color: inherit;
+}
+.as-tag {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--state-hover);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.as-row.active .as-tag {
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
+}
+.as-cond {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.as-num {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.as-row.active .as-num {
+  color: inherit;
 }
 
 /* ═══════════════════════════════════════
