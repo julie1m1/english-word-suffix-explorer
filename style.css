@@ -4400,7 +4400,7 @@ body.spelling-mode .card-review {
 .detail-def { line-height: 2.05; }
 .detail-body .example-sentence { padding: 4px 0; line-height: 1.9; }
 
-/* ══ 21世纪大英汉词典块（离线抽取产物，挂在电脑/pad 端 list 详情最下方）══
+/* ══ 21世纪大英汉词典块（离线抽取产物，挂在电脑端 list 详情 Definition 下方）══
    只用语义令牌；一行 = 一个义项，例句折到义项下方独立成块 */
 .dict21 { font-size: 15px; line-height: 1.9; color: var(--text-1); }
 .dict21 .dz-part + .dz-part {
@@ -4774,4 +4774,124 @@ body.spelling-mode .card-review {
   opacity: 1;
   visibility: visible;
   transform: none;
+}
+
+/* ═══════════════════════════════════════
+   SOUNDS — 同音词视图（sounds-head 分组头 / sounds-toolbar 排序条 / hp-chip 同音对照）
+═══════════════════════════════════════ */
+.sounds-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.sounds-total {
+  margin-right: auto;
+}
+.sounds-sort {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.sounds-sort:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.sounds-sort.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.sounds-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 18px 2px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.sounds-play {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 0;
+}
+.sounds-play:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.sounds-ipa {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.sounds-count {
+  font-size: 11px;
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+.sounds-members {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 详情面板「同音对照组」chips */
+.hp-group {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.hp-group-title {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+.hp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hp-chip {
+  font-size: 12px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-1);
+  cursor: pointer;
+  line-height: 1.5;
+}
+button.hp-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.hp-chip.is-cur {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  cursor: default;
 }

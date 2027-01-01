@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语26个字母发音规则全表</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1f2430; --sub:#5b6472;
+    --brand:#3b6ef6; --brand2:#7c4dff; --ok:#12b76a; --warn:#f79009; --bad:#f04438;
+    --line:#e6e9f0; --soft:#eef3ff; --shadow:0 6px 24px rgba(30,50,90,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"WenQuanYi Micro Hei","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.65}
+  header{background:linear-gradient(120deg,#3b6ef6,#7c4dff);color:#fff;padding:32px 20px;text-align:center}
+  header h1{margin:0 0 6px;font-size:25px}
+  header p{margin:0;opacity:.92;font-size:13px}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 14px 60px}
+  .toolbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0;display:flex;
+           gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+  .search{flex:1;min-width:200px;max-width:340px;padding:9px 14px;border:1px solid var(--line);
+          border-radius:999px;font-size:14px;outline:none}
+  .search:focus{border-color:var(--brand)}
+  .letter-nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:6px 0 4px}
+  .ln{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;
+      background:#fff;border:1px solid var(--line);font-weight:700;font-size:13px;cursor:pointer;color:var(--brand);
+      transition:.15s;text-decoration:none}
+  .ln:hover{background:var(--brand);color:#fff}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+        margin:12px 0;box-shadow:var(--shadow);scroll-margin-top:70px}
+  .letter-head{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .big-letter{font-size:30px;font-weight:800;color:var(--brand);width:42px;text-align:center;
+              font-family:Georgia,serif}
+  .letter-head .name{font-size:13px;color:var(--sub)}
+  .letter-head .say{margin-left:auto;font-size:12px;color:var(--brand);border:1px solid #d7e2ff;
+                    background:var(--soft);padding:3px 10px;border-radius:6px;cursor:pointer}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-size:12.5px}
+  tr:nth-child(even) td{background:#fafbfe}
+  .sound{font-family:"Times New Roman",serif;font-weight:700;color:var(--brand2);font-size:15px;cursor:pointer;white-space:nowrap}
+  .sound:hover{text-decoration:underline dotted}
+  .cond{font-weight:600}
+  .ex .w{font-weight:700;cursor:pointer;color:var(--ink)}
+  .ex .w:hover{color:var(--brand)}
+  .ex .p{font-family:"Times New Roman",serif;color:var(--brand2);font-size:12.5px;margin-left:3px}
+  .ex{display:inline-block;margin:2px 8px 2px 0;white-space:nowrap}
+  .tag{font-size:10.5px;padding:1px 6px;border-radius:4px;font-weight:600;margin-left:4px}
+  .tag.v{background:#e7f6ee;color:var(--ok)}
+  .tag.c{background:#eef3ff;color:var(--brand)}
+  .tag.sp{background:#fff4e5;color:var(--warn)}
+  .tag.si{background:#f3e8ff;color:var(--brand2)}
+  .note{font-size:12.5px;color:var(--sub);background:#fafbfe;border-left:3px solid var(--line);
+        padding:6px 10px;border-radius:5px;margin:6px 0}
+  .tip{background:#fff7ed;border-left:4px solid var(--warn);padding:8px 12px;border-radius:6px;
+       font-size:12.5px;color:#7a4a06;margin:8px 0}
+  .muted{color:var(--sub);font-size:12px}
+  footer{text-align:center;color:var(--sub);font-size:12px;padding:20px}
+  .hidden{display:none}
+  .intro{background:var(--soft);border:1px solid #d7e2ff;border-radius:10px;padding:10px 14px;font-size:13px;margin:10px 0}
+  .kbd{background:#eef3ff;border:1px solid #d7e2ff;border-radius:4px;padding:0 5px;font-size:11.5px;color:var(--brand)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>英语 26 个字母发音规则全表</h1>
+  <p>每个字母的多种发音 · 触发条件 · 例词+音标 · 点击任意单词/音标即可朗读</p>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <input class="search" id="search" placeholder="🔍 搜索字母或发音，如 c、/k/、th…">
+  </div>
+  <div class="letter-nav" id="nav"></div>
+
+  <div class="intro">
+    💡 <b>怎么用：</b>字母作辅音时多数相对稳定，<b>元音字母（a e i o u）变化最多</b>；有些字母组合（如 th、sh、ck）会发出单个字母没有的音。标
+    <span class="tag v">元音</span><span class="tag c">辅音</span><span class="tag sp">特殊/组合</span><span class="tag si">静音</span>。点击发声可跟读。
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<footer>英语26字母发音规则全表 · 点击单词/音标朗读 · 供对照学习</footer>
+
+<script>
+/* 数据：每个字母的发音规则 */
+const DATA=[
+ {L:"A",name:"字母名 /eɪ/",lets:[
+   {s:"/æ/",c:"重读闭音节（后面有辅音）",t:"v",ex:[["cat","/kæt/"],["bad","/bæd/"],["apple","/ˈæpl/"]]},
+   {s:"/eɪ/",c:"开音节 / 结尾不发音e（a-e）",t:"v",ex:[["cake","/keɪk/"],["name","/neɪm/"],["make","/meɪk/"]]},
+   {s:"/ɑː/",c:"在 r / ss / sk / st 前",t:"v",ex:[["car","/kɑːr/"],["class","/klɑːs/"],["ask","/ɑːsk/"]]},
+   {s:"/ɔː/",c:"在 l / ll 前，或 wa- 开头",t:"v",ex:[["call","/kɔːl/"],["water","/ˈwɔːtər/"],["want","/wɒnt/"]]},
+   {s:"/ə/",c:"非重读音节（弱读）",t:"v",ex:[["about","/əˈbaʊt/"],["china","/ˈtʃaɪnə/"]]},
+   {s:"/e/",c:"少数词（any/many）",t:"v",ex:[["any","/ˈeni/"],["many","/ˈmeni/"]]}
+ ]},
+ {L:"B",name:"字母名 /biː/",lets:[
+   {s:"/b/",c:"一般情况",t:"c",ex:[["bag","/bæɡ/"],["job","/dʒɒb/"]]},
+   {s:"（静音）",c:"词尾 -mb / -bt",t:"si",ex:[["climb","/klaɪm/"],["comb","/koʊm/"],["debt","/det/"]]}
+ ]},
+ {L:"C",name:"字母名 /siː/",lets:[
+   {s:"/k/",c:"后接 a / o / u、辅音、词尾",t:"c",ex:[["cat","/kæt/"],["cold","/koʊld/"],["music","/ˈmjuːzɪk/"]]},
+   {s:"/s/",c:"后接 e / i / y",t:"c",ex:[["city","/ˈsɪti/"],["cent","/sent/"],["cycle","/ˈsaɪkl/"]]},
+   {s:"/ʃ/",c:"后接 ia / ie / io（合成sh）",t:"sp",ex:[["special","/ˈspeʃl/"],["ancient","/ˈeɪnʃənt/"],["delicious","/dɪˈlɪʃəs/"]]},
+   {s:"/tʃ/",c:"个别借词（cello等）",t:"sp",ex:[["cello","/ˈtʃeloʊ/"]]}
+ ]},
+ {L:"D",name:"字母名 /diː/",lets:[
+   {s:"/d/",c:"一般情况",t:"c",ex:[["dog","/dɒɡ/"],["desk","/desk/"]]},
+   {s:"/dʒ/",c:"后接 u + 元音（dh→j 化）",t:"sp",ex:[["soldier","/ˈsoʊldʒər/"],["procedure","/prəˈsiːdʒər/"]]},
+   {s:"（常弱化/省略）",c:"-nd / -ld 连读时",t:"si",ex:[["hand","/hænd/"],["old","/oʊld/"]]}
+ ]},
+ {L:"E",name:"字母名 /iː/",lets:[
+   {s:"/e/",c:"重读闭音节",t:"v",ex:[["bed","/bed/"],["desk","/desk/"],["egg","/eɡ/"]]},
+   {s:"/iː/",c:"开音节 / 结尾e / ee",t:"v",ex:[["be","/biː/"],["these","/ðiːz/"],["tree","/triː/"]]},
+   {s:"/ɪ/",c:"非重读前缀/后缀",t:"v",ex:[["beside","/bɪˈsaɪd/"],["exam","/ɪɡˈzæm/"]]},
+   {s:"/ə/",c:"非重读音节（弱读，最常见）",t:"v",ex:[["open","/ˈoʊpən/"],["problem","/ˈprɒbləm/"]]},
+   {s:"（静音）",c:"词尾不发音e（魔法e）",t:"si",ex:[["name","/neɪm/"],["like","/laɪk/"],["home","/hoʊm/"]]}
+ ]},
+ {L:"F",name:"字母名 /ef/",lets:[
+   {s:"/f/",c:"一般情况",t:"c",ex:[["fat","/fæt/"],["if","/ɪf/"]]},
+   {s:"/v/",c:"个别词（of）",t:"sp",ex:[["of","/ɒv/"]]}
+ ]},
+ {L:"G",name:"字母名 /dʒiː/",lets:[
+   {s:"/ɡ/",c:"后接 a / o / u、辅音、词尾（硬音）",t:"c",ex:[["go","/ɡoʊ/"],["game","/ɡeɪm/"],["big","/bɪɡ/"]]},
+   {s:"/dʒ/",c:"后接 e / i / y（软音）",t:"c",ex:[["gem","/dʒem/"],["giant","/ˈdʒaɪənt/"],["gym","/dʒɪm/"]]},
+   {s:"/ʒ/",c:"法语借词（-ge结尾）",t:"sp",ex:[["garage","/ˈɡærɑːʒ/"],["massage","/məˈsɑːʒ/"]]},
+   {s:"（静音）",c:"gn 组合中",t:"si",ex:[["sign","/saɪn/"],["gnome","/noʊm/"]]}
+ ]},
+ {L:"H",name:"字母名 /eɪtʃ/",lets:[
+   {s:"/h/",c:"词首（多数情况）",t:"c",ex:[["hat","/hæt/"],["hello","/həˈloʊ/"]]},
+   {s:"（静音）",c:"hour/honest/heir 等；或 ch/gh/ph 组合",t:"si",ex:[["hour","/ˈaʊər/"],["ghost","/ɡoʊst/"],["phone","/foʊn/"]]}
+ ]},
+ {L:"I",name:"字母名 /aɪ/",lets:[
+   {s:"/ɪ/",c:"重读闭音节",t:"v",ex:[["sit","/sɪt/"],["big","/bɪɡ/"],["ship","/ʃɪp/"]]},
+   {s:"/aɪ/",c:"开音节 / 结尾e（i-e）",t:"v",ex:[["like","/laɪk/"],["my*","/maɪ/"],["time","/taɪm/"]]},
+   {s:"/ɜː/",c:"在 r 后（ir）",t:"v",ex:[["bird","/bɜːrd/"],["girl","/ɡɜːrl/"]]},
+   {s:"/ə/ /ɪ/",c:"非重读音节",t:"v",ex:[["animal","/ˈænɪml/"],["family","/ˈfæməli/"]]}
+ ]},
+ {L:"J",name:"字母名 /dʒeɪ/",lets:[
+   {s:"/dʒ/",c:"几乎总是这个音",t:"c",ex:[["job","/dʒɒb/"],["jump","/dʒʌmp/"],["bridge","/brɪdʒ/"]]},
+   {s:"/j/或/h/",c:"少数外来词（西班牙语借词）",t:"sp",ex:[["jalapeño","/hɑːləˈpeɪnjoʊ/"]]}
+ ]},
+ {L:"K",name:"字母名 /keɪ/",lets:[
+   {s:"/k/",c:"一般情况（a/o/u/辅音前）",t:"c",ex:[["kite","/kaɪt/"],["desk","/desk/"]]},
+   {s:"（静音）",c:"kn- 组合中（k不发音）",t:"si",ex:[["know","/noʊ/"],["knee","/niː/"],["knife","/naɪf/"]]}
+ ]},
+ {L:"L",name:"字母名 /el/",lets:[
+   {s:"/l/",c:"一般情况",t:"c",ex:[["leg","/leɡ/"],["ball","/bɔːl/"]]},
+   {s:"（常弱化）",c:"-ld / -lk / -lm 中",t:"si",ex:[["could","/kʊd/"],["talk","/tɔːk/"],["calm","/kɑːm/"]]}
+ ]},
+ {L:"M",name:"字母名 /em/",lets:[
+   {s:"/m/",c:"一般情况",t:"c",ex:[["man","/mæn/"],["time","/taɪm/"]]},
+   {s:"（静音）",c:"mn 词首/词尾（m不发音）",t:"si",ex:[["autumn","/ˈɔːtəm/"],["column","/ˈkɒləm/"]]}
+ ]},
+ {L:"N",name:"字母名 /en/",lets:[
+   {s:"/n/",c:"一般情况",t:"c",ex:[["no","/noʊ/"],["ten","/ten/"]]},
+   {s:"/ŋ/",c:"在 k / g 前（ng同化）",t:"sp",ex:[["think","/θɪŋk/"],["angle","/ˈæŋɡl/"]]},
+   {s:"（静音）",c:"mn 组合中",t:"si",ex:[["autumn","/ˈɔːtəm/"],["hymn","/hɪm/"]]}
+ ]},
+ {L:"O",name:"字母名 /oʊ/",lets:[
+   {s:"/ɒ/或/ɑː/",c:"重读闭音节",t:"v",ex:[["hot","/hɒt/"],["box","/bɒks/"]]},
+   {s:"/oʊ/",c:"开音节 / 结尾e（o-e）",t:"v",ex:[["go","/ɡoʊ/"],["home","/hoʊm/"],["note","/noʊt/"]]},
+   {s:"/ʌ/",c:"部分词（o在m/n/v/th前）",t:"v",ex:[["come","/kʌm/"],["love","/lʌv/"],["son","/sʌn/"]]},
+   {s:"/uː/",c:"部分词（o→oo）",t:"v",ex:[["do","/duː/"],["who","/huː/"],["to","/tuː/"]]},
+   {s:"/ə/",c:"非重读音节",t:"v",ex:[["today","/təˈdeɪ/"],["memory","/ˈmeməri/"]]}
+ ]},
+ {L:"P",name:"字母名 /piː/",lets:[
+   {s:"/p/",c:"一般情况",t:"c",ex:[["pen","/pen/"],["cup","/kʌp/"]]},
+   {s:"/f/",c:"ph 组合（发f）",t:"sp",ex:[["phone","/foʊn/"],["photo","/ˈfoʊtoʊ/"]]},
+   {s:"（静音）",c:"pn / ps / pt 词首",t:"si",ex:[["pneumonia","/njuːˈmoʊniə/"],["psychology","/saɪˈkɒlədʒi/"]]}
+ ]},
+ {L:"Q",name:"字母名 /kjuː/",lets:[
+   {s:"/kw/",c:"qu 组合（最常见）",t:"c",ex:[["queen","/kwiːn/"],["quick","/kwɪk/"],["question","/ˈkwestʃən/"]]},
+   {s:"/k/",c:"个别法语借词（q单独）",t:"sp",ex:[["Iraq","/ɪˈrɑːk/"],["opaque","/oʊˈpeɪk/"]]}
+ ]},
+ {L:"R",name:"字母名 /ɑːr/",lets:[
+   {s:"/r/",c:"一般情况（卷舌，不颤）",t:"c",ex:[["red","/red/"],["run","/rʌn/"]]},
+   {s:"（改变前元音）",c:"ar/er/ir/or/ur 中",t:"sp",ex:[["car","/kɑːr/"],["her","/hɜːr/"],["bird","/bɜːrd/"]]}
+ ]},
+ {L:"S",name:"字母名 /es/",lets:[
+   {s:"/s/",c:"词首/清辅音旁/双写ss",t:"c",ex:[["sun","/sʌn/"],["cats","/kæts/"],["boss","/bɒs/"]]},
+   {s:"/z/",c:"元音间/词尾浊音后/复数-s",t:"c",ex:[["is","/ɪz/"],["dogs","/dɒɡz/"],["busy*","/ˈbɪzi/"]]},
+   {s:"/ʃ/",c:"后接 h→sh；或 -sion/-ssion",t:"sp",ex:[["she","/ʃiː/"],["nation*","/ˈneɪʃn/"]]},
+   {s:"/ʒ/",c:"-sion（浊化）",t:"sp",ex:[["vision","/ˈvɪʒn/"],["decision","/dɪˈsɪʒn/"]]},
+   {s:"（静音）",c:"isle/island 等",t:"si",ex:[["island","/ˈaɪlənd/"],["isle","/aɪl/"]]}
+ ]},
+ {L:"T",name:"字母名 /tiː/",lets:[
+   {s:"/t/",c:"一般情况",t:"c",ex:[["top","/tɒp/"],["cat","/kæt/"]]},
+   {s:"/ʃ/",c:"ti + 元音（-tion/-tial）",t:"sp",ex:[["nation","/ˈneɪʃn/"],["partial","/ˈpɑːrʃl/"]]},
+   {s:"/tʃ/",c:"tu + 元音（-ture/-tual）",t:"sp",ex:[["picture","/ˈpɪktʃər/"],["future","/ˈfjuːtʃər/"]]},
+   {s:"/ð/",c:"th 浊音（代词/虚词）",t:"sp",ex:[["this","/ðɪs/"],["that","/ðæt/"],["the","/ðə/"]]},
+   {s:"/θ/",c:"th 清音（实词）",t:"sp",ex:[["think","/θɪŋk/"],["three","/θriː/"],["bath","/bɑːθ/"]]},
+   {s:"（闪音/弱化）",c:"美式 t 在元音间",t:"si",ex:[["water","/ˈwɔːtər/"],["better","/ˈbetər/"]]}
+ ]},
+ {L:"U",name:"字母名 /juː/",lets:[
+   {s:"/ʌ/",c:"重读闭音节",t:"v",ex:[["cup","/kʌp/"],["bus","/bʌs/"],["but","/bʌt/"]]},
+   {s:"/juː/或/uː/",c:"开音节 / 结尾e",t:"v",ex:[["use","/juːz/"],["cute","/kjuːt/"],["blue*","/bluː/"]]},
+   {s:"/ɜː/",c:"在 r 后（ur）",t:"v",ex:[["nurse","/nɜːrs/"],["turn","/tɜːrn/"]]},
+   {s:"/ʊ/",c:"部分词（u→oo短）",t:"v",ex:[["put","/pʊt/"],["push","/pʊʃ/"]]}
+ ]},
+ {L:"V",name:"字母名 /viː/",lets:[
+   {s:"/v/",c:"几乎总是（上齿咬下唇）",t:"c",ex:[["very","/ˈveri/"],["love","/lʌv/"],["video","/ˈvɪdioʊ/"]]},
+   {s:"⚠中式易错",c:"常被误读成 w / f",t:"sp",ex:[["very≠wery",""],["love≠lowe",""]]}
+ ]},
+ {L:"W",name:"字母名 /ˈdʌbljuː/",lets:[
+   {s:"/w/",c:"词首（元音前）",t:"c",ex:[["we","/wiː/"],["water","/ˈwɔːtər/"]]},
+   {s:"（静音）",c:"wr / wh(o) / 词尾aw等",t:"si",ex:[["write","/raɪt/"],["who","/huː/"],["two","/tuː/"]]},
+   {s:"/uː/或/əʊ/",c:"作元音（与a/o组合）",t:"v",ex:[["snow","/snoʊ/"],["cow","/kaʊ/"]]}
+ ]},
+ {L:"X",name:"字母名 /eks/",lets:[
+   {s:"/ks/",c:"词尾/辅音前（最常见）",t:"c",ex:[["box","/bɒks/"],["six","/sɪks/"],["next","/nekst/"]]},
+   {s:"/ɡz/",c:"重音在x后一音节（ex-）",t:"sp",ex:[["exam","/ɪɡˈzæm/"],["exact","/ɪɡˈzækt/"]]},
+   {s:"/z/",c:"词首（xyl-等，罕见）",t:"sp",ex:[["xylophone","/ˈzaɪləfoʊn/"]]}
+ ]},
+ {L:"Y",name:"字母名 /waɪ/",lets:[
+   {s:"/j/",c:"词首作辅音",t:"c",ex:[["yes","/jes/"],["you","/juː/"],["year","/jɪr/"]]},
+   {s:"/aɪ/",c:"词尾/开音节作元音",t:"v",ex:[["my","/maɪ/"],["try","/traɪ/"],["sky","/skaɪ/"]]},
+   {s:"/i/",c:"多音节词尾作元音",t:"v",ex:[["happy","/ˈhæpi/"],["baby","/ˈbeɪbi/"],["city","/ˈsɪti/"]]},
+   {s:"/ɪ/",c:"部分词（闭音节）",t:"v",ex:[["myth","/mɪθ/"],["gym","/dʒɪm/"]]}
+ ]},
+ {L:"Z",name:"字母名 /zed/或/ziː/",lets:[
+   {s:"/z/",c:"一般情况（美式）",t:"c",ex:[["zoo","/zuː/"],["zero","/ˈzɪroʊ/"],["crazy","/ˈkreɪzi/"]]},
+   {s:"/s/",c:"英式部分词/某些后缀",t:"sp",ex:[["realize(英)","/ˈrɪəlaɪs/"],["chintz","/tʃɪnts/"]]}
+ ]}
+];
+
+/* 渲染 */
+const list=document.getElementById('list');
+const nav=document.getElementById('nav');
+const tagMap={v:['元音','v'],c:['辅音','c'],sp:['特殊/组合','sp'],si:['静音','si']};
+
+DATA.forEach(item=>{
+  // nav
+  const a=document.createElement('a');
+  a.className='ln'; a.textContent=item.L; a.href='#L'+item.L; a.title=item.L;
+  nav.appendChild(a);
+
+  const card=document.createElement('div');
+  card.className='card'; card.id='L'+item.L; card.dataset.key=(item.L+' '+item.name).toLowerCase();
+  let html=`<div class="letter-head">
+      <div class="big-letter">${item.L}</div>
+      <div><div class="muted">${item.name}</div></div>
+      <div class="say" data-w="${item.L}">🔊 读字母</div>
+    </div>
+    <table><tr><th>发音</th><th>触发条件</th><th>例词（点击朗读）</th></tr>`;
+  item.lets.forEach(r=>{
+    const tagHtml=tagMap[r.t]?`<span class="tag ${r.t}">${tagMap[r.t][0]}</span>`:'';
+    let exHtml='';
+    r.ex.forEach(e=>{
+      if(e[1]) exHtml+=`<span class="ex"><span class="w" data-w="${e[0]}">${e[0]}</span><span class="p">${e[1]}</span></span>`;
+      else exHtml+=`<span class="ex"><span class="w">${e[0]}</span></span>`;
+    });
+    const soundCell = r.s.startsWith('（')||r.s.includes('易错')||r.s.includes('改变')||r.s.includes('闪音')
+        ? `<span class="sound" style="color:var(--sub)">${r.s}</span>`
+        : `<span class="sound" data-w="/${r.s.replace(/[^a-zɪəʊʌæeɡkvzʃʒðθtdʒŋ:]/gi,'')}/">${r.s}</span>`;
+    html+=`<tr><td>${soundCell}${tagHtml}</td><td class="cond">${r.c}</td><td>${exHtml}</td></tr>`;
+  });
+  html+=`</table>`;
+  card.innerHTML=html;
+  list.appendChild(card);
+});
+
+/* 朗读 */
+function speak(text){
+  if(!window.speechSynthesis){return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-US'; u.rate=0.85;
+  speechSynthesis.speak(u);
+}
+document.addEventListener('click',e=>{
+  const w=e.target.closest('[data-w]');
+  if(w){ speak(w.dataset.w); }
+});
+
+/* 搜索筛选 */
+document.getElementById('search').addEventListener('input',function(){
+  const q=this.value.trim().toLowerCase();
+  document.querySelectorAll('.card').forEach(c=>{
+    const txt=c.dataset.key+' '+c.textContent.toLowerCase();
+    c.style.display = (!q||txt.includes(q))?'':'none';
+  });
+});
+</script>
+</body>
+</html>

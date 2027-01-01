@@ -278,6 +278,105 @@
       const isMobile = () => window.innerWidth <= 1024;
 
       /* ═══════════════════════════════════════
+   SOUNDS — 同音词视图（data/homophones.json，严格同音分组）
+═══════════════════════════════════════ */
+      let soundsData = null; // { groups:[{key,ipa,words[]}], byWord:Map(小写词→组), rank:Map(组→序), meta }
+      let soundsMode = false;
+      let soundsSort =
+        localStorage.getItem("vocab-sounds-sort") === "ipa" ? "ipa" : "size";
+
+      fetch("data/homophones.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && d.groups) buildSoundsData(d);
+        })
+        .catch(() => {});
+
+      function buildSoundsData(d) {
+        const groups = d.groups.map((g) => ({ key: g.ipa, ipa: g.ipa, words: g.words }));
+        const byWord = new Map();
+        groups.forEach((g) => {
+          g.words.forEach((w) => byWord.set(w.toLowerCase(), g));
+        });
+        soundsData = { groups, byWord, rank: new Map(), meta: d.meta || {} };
+        rankSounds();
+        // 恢复上次开启的同音视图（需在词库加载后生效，applyFilters 幂等）
+        if (localStorage.getItem("vocab-sounds") === "on") {
+          soundsMode = true;
+          const btn = document.getElementById("soundsModeBtn");
+          if (btn) btn.classList.add("active");
+          const grid = document.getElementById("grid");
+          if (grid && !grid.classList.contains("list-view") && !isMobile())
+            document.getElementById("viewToggleBtn").click();
+          applyFilters();
+        }
+      }
+
+      // 按当前排序方式重算组序号（size = 组内词数降序；ipa = 音标 A-Z）
+      function rankSounds() {
+        if (!soundsData) return;
+        const gs = [...soundsData.groups];
+        if (soundsSort === "ipa") {
+          gs.sort((a, b) => a.key.localeCompare(b.key));
+        } else {
+          gs.sort(
+            (a, b) =>
+              b.words.length - a.words.length ||
+              a.words[0].localeCompare(b.words[0], undefined, { sensitivity: "base" }),
+          );
+        }
+        soundsData.rank = new Map(gs.map((g, i) => [g.key, i]));
+        soundsData.ordered = gs;
+      }
+
+      // 逐卡插入分组头：扫 #grid 里的卡片，同组连续则只在该组首卡前插一条 .sounds-head
+      function insertSoundHeaders(grid) {
+        if (!soundsData) return;
+        let prevKey = null;
+        for (const el of [...grid.children]) {
+          if (!el.classList.contains("card")) continue;
+          const info = soundsData.byWord.get(el.dataset.word.toLowerCase());
+          const key = info ? info.key : null;
+          if (key !== prevKey) {
+            const sib = el.previousElementSibling;
+            const dup = sib && sib.classList.contains("sounds-head") && sib.dataset.key === key;
+            if (!dup) {
+              const words = info ? info.words : [];
+              const head = document.createElement("div");
+              head.className = "sounds-head";
+              head.dataset.key = key || "";
+              head.innerHTML =
+                `<button class="sounds-play" type="button" title="Play pronunciation" aria-label="Play pronunciation">${icon("speaker-wave", 13)}</button>` +
+                `<span class="sounds-ipa">${esc(info.ipa)}</span>` +
+                `<span class="sounds-count">${words.length} word${words.length > 1 ? "s" : ""}</span>` +
+                (words.length ? `<span class="sounds-members">${words.join(" · ")}</span>` : "");
+              head.querySelector(".sounds-play").addEventListener("click", () => {
+                if (words.length) playDetailWord(words[0]);
+              });
+              el.parentNode.insertBefore(head, el);
+            }
+          }
+          prevKey = key;
+        }
+      }
+
+      // 详情面板「同音对照组」chips（list 详情与同音视图共用）
+      function homophonesChipHTML(word) {
+        if (!soundsData) return "";
+        const info = soundsData.byWord.get(String(word).toLowerCase());
+        if (!info) return "";
+        const chips = info.words
+          .map((w) =>
+            w.toLowerCase() === String(word).toLowerCase()
+              ? `<span class="hp-chip is-cur">${esc(w)}</span>`
+              : `<button class="hp-chip" type="button" data-word="${esc(w)}">${esc(w)}</button>`,
+          )
+          .join("");
+        return `<div class="hp-group"><div class="hp-group-title">Homophones ${esc(info.ipa)}</div><div class="hp-chips">${chips}</div></div>`;
+      }
+
+
+      /* ═══════════════════════════════════════
    REVIEW — 生词本（localStorage 持久化）
 ═══════════════════════════════════════ */
       // 独立 key，避免与 gpt5000 版共用 vocab-review 导致跨项目串味
@@ -3033,17 +3132,18 @@ function renderSuffixControls(filterText = "") {
       }
 
       /* ══ 21世纪大英汉词典总开关 ══
-         data/dict21/ 释义数据因版权不随仓库发布，线上默认关闭，避免每次查词产生 404。
-         本地如需启用：改为 true，并确保本地存在 data/dict21/ 分片。*/
-      const DICT21_ENABLED = false;
+         data/dict21/ 释义数据因版权不随仓库发布；本地开启后，线上缺少分片时探针会自动静默关闭，
+         不再对后续查词产生 404。本地使用需保留 data/dict21/ 分片。*/
+      const DICT21_ENABLED = true;
 
       /* ══ 21世纪大英汉词典：离线抽取产物 data/dict21/，按首字母分片懒加载 ══
-         只在电脑/pad 端 list 详情面板挂载；查不到就整块不出现，不留空壳入口 */
+         只在电脑/pad 端 list 详情 Definition 下方挂载；查不到就整块不出现，不留空壳入口 */
       const Dict21 = (() => {
         const norm = k => String(k).toLowerCase().replace(/\s+/g, " ").trim();
         const chunkOf = k => (/^[a-z]$/.test(k[0]) ? k[0] : "0");
         const cache = new Map();
         const pending = new Map();
+        let available = true;   // 线上无 data/dict21/ 时首次探针失败即整体停用
         function chunk(c) {
           if (cache.has(c)) return Promise.resolve(cache.get(c));
           if (!pending.has(c)) pending.set(c, fetch(`data/dict21/${c}.json`)
@@ -3054,15 +3154,20 @@ function renderSuffixControls(filterText = "") {
         }
         let wfPromise = null;
         const wfMap = () => wfPromise || (wfPromise = fetch("data/dict21/_wf.json")
-          .then(r => (r.ok ? r.json() : {})).catch(() => ({})));
+          .then(r => {
+            if (!r.ok) { available = false; return {}; }
+            return r.json();
+          })
+          .catch(() => { available = false; return {}; }));
         return {
           async get(word) {
+            if (!available) return null;
             const k = norm(word);
             if (!k) return null;
             const d = await chunk(chunkOf(k));
             if (d[k]) return { parts: d[k], key: k, via: false };
             const lemma = (await wfMap())[k];   // 词典只收原形：用其自带"变形"字段反查
-            if (!lemma) return null;
+            if (!lemma || !available) return null;
             const d2 = await chunk(chunkOf(lemma));
             return d2[lemma] ? { parts: d2[lemma], key: lemma, via: true } : null;
           },
@@ -3122,7 +3227,10 @@ function renderSuffixControls(filterText = "") {
           if (!html) return;
           const box = document.createElement("div");
           box.innerHTML = html;
-          scope.appendChild(box.firstElementChild);
+          const el = box.firstElementChild;
+          const defSec = scope.querySelector(".detail-section");
+          if (defSec && defSec.parentNode === scope) defSec.insertAdjacentElement("afterend", el);
+          else scope.appendChild(el);
         });
       }
 
@@ -4049,8 +4157,9 @@ function renderSuffixControls(filterText = "") {
           });
 
           const core = coreHTML(item, isMobile);
+          const hpHTML = homophonesChipHTML(word);
 
-          content.innerHTML = `<div class="exp-breadcrumb">${crumbs}</div>${core}${relationsSection(word)}`;
+          content.innerHTML = `<div class="exp-breadcrumb">${crumbs}</div>${core}${hpHTML}${relationsSection(word)}`;
           fillSyllables(content);
 
           // 事件绑定
@@ -4061,8 +4170,11 @@ function renderSuffixControls(filterText = "") {
             b.addEventListener("click", () => goto(parseInt(b.dataset.i, 10))));
           content.querySelectorAll(".rel-word").forEach(b =>
             b.addEventListener("click", () => drill(b.dataset.word)));
+          content.querySelectorAll(".hp-chip[data-word]").forEach(b =>
+            b.addEventListener("click", () => drill(b.dataset.word)));
           bindWnUI(content, w => drill(w));
-          attachDict21(content, word, isMobile);   // 词典块只挂电脑端 list 详情；手机端行内展开不加载
+          attachDict21(content.querySelector(".detail-body") || content, word, isMobile);
+          // 词典块插在电脑端 list 详情 Definition 区块之后；手机端行内展开不加载
         }
 
         function start(w) { path = [w]; render(); }
@@ -4196,7 +4308,21 @@ function renderSuffixControls(filterText = "") {
         }
 
         // 排序
-        if (azSortOrder) {
+        if (soundsMode && soundsData && soundsData.byWord) {
+          // 同音视图：先按组序（词数降序 / 音标 A-Z），组内按字母序
+          filteredVocab = filteredVocab.filter((v) =>
+            soundsData.byWord.has(v.word.toLowerCase()),
+          );
+          filteredVocab = [...filteredVocab].sort((a, b) => {
+            const ga = soundsData.byWord.get(a.word.toLowerCase());
+            const gb = soundsData.byWord.get(b.word.toLowerCase());
+            const ra = soundsData.rank.get(ga.key);
+            const rb = soundsData.rank.get(gb.key);
+            return ra !== rb
+              ? ra - rb
+              : a.word.localeCompare(b.word, undefined, { sensitivity: "base" });
+          });
+        } else if (azSortOrder) {
           filteredVocab = [...filteredVocab].sort((a, b) => {
             const cmp = a.word.localeCompare(b.word, undefined, { sensitivity: 'base' });
             return azSortOrder === 'asc' ? cmp : -cmp;
@@ -4227,6 +4353,26 @@ function renderSuffixControls(filterText = "") {
           head.className = "category-head";
           head.innerHTML = `<span class="category-head-name">${esc(title)}</span><span class="category-head-count">${filteredVocab.length} words</span>`;
           document.getElementById("grid").appendChild(head);
+        }
+
+        // Sounds 同音视图：顶部工具条（组数统计 + 排序切换）
+        if (soundsMode && filteredVocab.length && soundsData) {
+          const bar = document.createElement("div");
+          bar.className = "sounds-toolbar";
+          bar.innerHTML =
+            `<span class="sounds-total">${soundsData.groups.length} homophone groups · ${filteredVocab.length} words</span>` +
+            `<button class="sounds-sort${soundsSort === "size" ? " is-on" : ""}" type="button" data-sort="size">By group size</button>` +
+            `<button class="sounds-sort${soundsSort === "ipa" ? " is-on" : ""}" type="button" data-sort="ipa">By IPA A-Z</button>`;
+          bar.querySelectorAll(".sounds-sort").forEach((b) =>
+            b.addEventListener("click", () => {
+              if (soundsSort === b.dataset.sort) return;
+              soundsSort = b.dataset.sort;
+              localStorage.setItem("vocab-sounds-sort", soundsSort);
+              rankSounds();
+              applyFilters();
+            }),
+          );
+          document.getElementById("grid").appendChild(bar);
         }
 
         if (!filteredVocab.length) {
@@ -4264,6 +4410,7 @@ function renderSuffixControls(filterText = "") {
           ipaObserver.observe(card);
         });
         grid.appendChild(frag);
+        if (soundsMode) insertSoundHeaders(grid);
 
         if (end < filteredVocab.length) {
           const wrapper = document.createElement("div");
@@ -4578,6 +4725,22 @@ applyDisplayMode();
       if (ct) { ct.style.display = "none"; ct.innerHTML = ""; }
     }
   }
+});
+
+// ── Sounds 同音视图开关：进入时自动切主从（list）布局，退出恢复普通排序 ──
+document.getElementById("soundsModeBtn").addEventListener("click", function () {
+  if (!soundsData) return; // 数据未就绪时按钮不生效
+  if (spellingState && spellingState.active) exitSpellingMode(false);
+  if (playerState && playerState.active) stopPlayer();
+  soundsMode = !soundsMode;
+  this.classList.toggle("active", soundsMode);
+  localStorage.setItem("vocab-sounds", soundsMode ? "on" : "off");
+  if (soundsMode && !isMobile()) {
+    const grid = document.getElementById("grid");
+    if (!grid.classList.contains("list-view"))
+      document.getElementById("viewToggleBtn").click();
+  }
+  applyFilters();
 });
 
 // ── 初始化恢复视图状态（默认左/右主从布局；pad 尺寸 ≤1024px 固定卡片视图）──
